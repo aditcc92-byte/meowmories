@@ -33,6 +33,7 @@ export interface ComplaintTicket {
   reason: string;
   subjectLabel: string;
   subjectImage?: string;
+  subjectImages?: { name: string; src: string }[];
   resolution: ComplaintResolution;
   rating: number;
   description: string;
@@ -141,7 +142,9 @@ export const ComplaintSection: React.FC<{
   const activeCatObj =
     COMPLAINT_CATEGORIES.find((c) => c.id === category) || COMPLAINT_CATEGORIES[0];
 
-  const [selectedProductId, setSelectedProductId] = useState<string>(PRODUCTS[0]?.id || '');
+  const [selectedProductIds, setSelectedProductIds] = useState<string[]>(() =>
+    PRODUCTS[0]?.id ? [PRODUCTS[0].id] : []
+  );
   const [nonProductSubject, setNonProductSubject] = useState<string>(
     COMPLAINT_CATEGORIES[1].subjectOptions?.[0] || ''
   );
@@ -187,7 +190,13 @@ export const ComplaintSection: React.FC<{
     return () => window.removeEventListener('keydown', onKey);
   }, [previewProductImg]);
 
-  const selectedProduct = PRODUCTS.find((p) => p.id === selectedProductId) || PRODUCTS[0];
+  const selectedProducts = PRODUCTS.filter((p) => selectedProductIds.includes(p.id));
+
+  const toggleProductSelection = (productId: string) => {
+    setSelectedProductIds((prev) =>
+      prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId]
+    );
+  };
 
   const handleCategoryChange = (nextId: ComplaintCategoryId) => {
     setCategory(nextId);
@@ -251,8 +260,16 @@ export const ComplaintSection: React.FC<{
     }
 
     const isProductCat = category === 'produk';
+    if (isProductCat && selectedProducts.length === 0) {
+      setFeedback({
+        text: 'Mohon pilih minimal satu foto produk yang ingin dikomplain.',
+        isError: true,
+      });
+      return;
+    }
+
     const subjectLabel = isProductCat
-      ? `${selectedProduct.name} (${selectedProduct.category})`
+      ? selectedProducts.map((p) => `${p.name} (${p.category})`).join(', ')
       : nonProductSubject;
 
     const newTicket: ComplaintTicket = {
@@ -271,7 +288,13 @@ export const ComplaintSection: React.FC<{
       categoryLabel: activeCatObj.label,
       reason,
       subjectLabel,
-      subjectImage: isProductCat ? selectedProduct.image : undefined,
+      subjectImage: isProductCat ? selectedProducts[0]?.image : undefined,
+      subjectImages: isProductCat
+        ? selectedProducts.map((p) => ({
+            name: `${p.name} (${p.category})`,
+            src: p.image,
+          }))
+        : undefined,
       resolution,
       rating,
       description: trimmedDesc,
@@ -284,6 +307,9 @@ export const ComplaintSection: React.FC<{
     setOrderRef('');
     setDescription('');
     setRating(3);
+    if (isProductCat) {
+      setSelectedProductIds(PRODUCTS[0]?.id ? [PRODUCTS[0].id] : []);
+    }
     setFeedback({
       text: `Tiket komplain ${newTicket.id} berhasil dibuat! Klik "Kirim ke WhatsApp Admin" pada riwayat tiket untuk penanganan cepat dari studio.`,
       isError: false,
@@ -401,23 +427,33 @@ export const ComplaintSection: React.FC<{
               {category === 'produk' ? (
                 <div className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="text-xs font-bold uppercase tracking-[0.1em] text-espresso">
-                      2. {activeCatObj.subjectHeading}
-                    </label>
-                    <span className="text-[11px] font-medium text-clay">
-                      Dipilih: {selectedProduct.name}
+                    <div>
+                      <label className="text-xs font-bold uppercase tracking-[0.1em] text-espresso">
+                        2. {activeCatObj.subjectHeading}
+                      </label>
+                      <p className="text-[11px] text-taupe mt-0.5">
+                        Bisa pilih lebih dari satu foto produk
+                      </p>
+                    </div>
+                    <span className="text-[11px] font-medium text-clay max-w-[60%] truncate text-right">
+                      {selectedProducts.length === 0
+                        ? 'Belum ada produk dipilih'
+                        : `Dipilih (${selectedProducts.length}): ${selectedProducts
+                            .map((p) => p.name)
+                            .join(', ')}`}
                     </span>
                   </div>
 
-                  {/* Visual Product Photo Picker Grid */}
+                  {/* Visual Product Photo Picker Grid (Multi-Select) */}
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 max-h-[290px] overflow-y-auto pr-1">
                     {PRODUCTS.map((product) => {
-                      const isChosen = selectedProduct.id === product.id;
+                      const isChosen = selectedProductIds.includes(product.id);
                       return (
                         <button
                           key={product.id}
                           type="button"
-                          onClick={() => setSelectedProductId(product.id)}
+                          aria-pressed={isChosen}
+                          onClick={() => toggleProductSelection(product.id)}
                           className={`group relative text-left rounded-xl border p-2 transition-all duration-150 active:scale-[0.98] cursor-pointer flex flex-col gap-1.5 ${
                             isChosen
                               ? 'border-clay bg-clay/8 ring-1 ring-clay/30'
@@ -734,24 +770,51 @@ export const ComplaintSection: React.FC<{
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-start gap-3 min-w-0">
-                          {t.subjectImage && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setPreviewProductImg({
-                                  name: t.subjectLabel,
-                                  src: t.subjectImage!,
-                                })
-                              }
-                              aria-label={`Perbesar foto ${t.subjectLabel}`}
-                              className="w-12 h-12 rounded-lg border border-atelier overflow-hidden bg-white shrink-0 cursor-pointer hover:opacity-90 transition-opacity"
-                            >
-                              <img
-                                src={t.subjectImage}
-                                alt={t.subjectLabel}
-                                className="w-full h-full object-cover"
-                              />
-                            </button>
+                          {t.subjectImages && t.subjectImages.length > 0 ? (
+                            <div className="flex flex-wrap gap-1.5 max-w-[110px] shrink-0">
+                              {t.subjectImages.map((img, idx) => (
+                                <button
+                                  key={`${t.id}-img-${idx}`}
+                                  type="button"
+                                  onClick={() =>
+                                    setPreviewProductImg({
+                                      name: img.name,
+                                      src: img.src,
+                                    })
+                                  }
+                                  aria-label={`Perbesar foto ${img.name}`}
+                                  className={`${
+                                    t.subjectImages!.length > 1 ? 'w-10 h-10' : 'w-12 h-12'
+                                  } rounded-lg border border-atelier overflow-hidden bg-white shrink-0 cursor-pointer hover:opacity-90 transition-opacity`}
+                                >
+                                  <img
+                                    src={img.src}
+                                    alt={img.name}
+                                    className="w-full h-full object-cover"
+                                  />
+                                </button>
+                              ))}
+                            </div>
+                          ) : (
+                            t.subjectImage && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setPreviewProductImg({
+                                    name: t.subjectLabel,
+                                    src: t.subjectImage!,
+                                  })
+                                }
+                                aria-label={`Perbesar foto ${t.subjectLabel}`}
+                                className="w-12 h-12 rounded-lg border border-atelier overflow-hidden bg-white shrink-0 cursor-pointer hover:opacity-90 transition-opacity"
+                              >
+                                <img
+                                  src={t.subjectImage}
+                                  alt={t.subjectLabel}
+                                  className="w-full h-full object-cover"
+                                />
+                              </button>
+                            )
                           )}
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-taupe tabular-nums">
@@ -759,7 +822,7 @@ export const ComplaintSection: React.FC<{
                               <span aria-hidden="true">·</span>
                               <span>{t.createdAt}</span>
                             </div>
-                            <p className="text-xs font-semibold text-espresso mt-0.5 truncate">
+                            <p className="text-xs font-semibold text-espresso mt-0.5 line-clamp-2">
                               {t.subjectLabel}
                             </p>
                           </div>
