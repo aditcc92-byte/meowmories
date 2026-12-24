@@ -1,21 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { ArticlePage } from './components/ArticlePage';
-import { BlogPage } from './components/BlogPage';
-import { SiteFooter } from './components/ContactFooterSection';
-import { ContactPage } from './components/ContactPage';
-import { HelpPage } from './components/HelpPage';
-import { HelpSection } from './components/HelpSection';
-import { HeroSection } from './components/HeroSection';
-import {
-  BackToTopButton,
-  QuickViewModal,
-  ScrollProgressBar,
-  ToastNotification,
-} from './components/ModalsAndUtils';
-import { Navbar } from './components/Navbar';
-import { PhotoboothVideoSection } from './components/PhotoboothVideoSection';
-import { ShopPage } from './components/ShopPage';
-import { ShopSection } from './components/ShopSection';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ARTICLES,
   NAV_SECTIONS,
@@ -25,251 +8,156 @@ import {
   type ProductCategory,
 } from './data/meowmoriesData';
 import { prefersReducedMotion, scrollToSection } from './utils/interactions';
+import { Navbar } from './components/Navbar';
+import { HeroSection } from './components/HeroSection';
+import { ShopSection } from './components/ShopSection';
+import { PhotoboothVideoSection } from './components/PhotoboothVideoSection';
+import { HelpSection } from './components/HelpSection';
+import { SiteFooter } from './components/ContactFooterSection';
+import { ShopPage } from './components/ShopPage';
+import { BlogPage } from './components/BlogPage';
+import { ArticlePage } from './components/ArticlePage';
+import { HelpPage } from './components/HelpPage';
+import { ContactPage } from './components/ContactPage';
+import {
+  ArticleModal,
+  BackToTopButton,
+  QuickViewModal,
+  ScrollProgressBar,
+  ToastNotification,
+} from './components/ModalsAndUtils';
 
-type AppPage = 'home' | 'shop' | 'blog' | 'article' | 'help' | 'contact';
+type PageRoute = 'home' | 'shop' | 'blog' | 'article' | 'help' | 'contact';
 
-interface ParsedRoute {
-  page: AppPage;
-  articleId: string | null;
-}
-
-function parseRouteFromLocation(): ParsedRoute {
+function parseHashRoute(): { page: PageRoute; article: Article | null; section?: NavSectionId } {
   if (typeof window === 'undefined') {
-    return { page: 'home', articleId: null };
+    return { page: 'home', article: null };
   }
-  const hash = window.location.hash;
-  const pathname = window.location.pathname;
-
-  if (hash === '#/shop' || pathname === '/shop') {
-    return { page: 'shop', articleId: null };
+  const raw = window.location.hash || '';
+  if (raw === '#/shop' || raw.startsWith('#/shop?')) {
+    return { page: 'shop', article: null };
   }
-  if (hash === '#/blog' || pathname === '/blog') {
-    return { page: 'blog', articleId: null };
+  if (raw === '#/blog' || raw.startsWith('#/blog?')) {
+    return { page: 'blog', article: null };
   }
-  if (hash === '#/help' || pathname === '/help') {
-    return { page: 'help', articleId: null };
-  }
-  if (hash === '#/contact' || pathname === '/contact') {
-    return { page: 'contact', articleId: null };
-  }
-  if (hash.startsWith('#/blog/')) {
-    const slug = decodeURIComponent(hash.slice('#/blog/'.length));
-    const found = ARTICLES.find((a) => a.id === slug);
+  if (raw.startsWith('#/blog/')) {
+    const id = decodeURIComponent(raw.slice('#/blog/'.length).split('?')[0]);
+    const found = ARTICLES.find((a) => a.id === id) || null;
     if (found) {
-      return { page: 'article', articleId: found.id };
+      return { page: 'article', article: found };
     }
-    return { page: 'blog', articleId: null };
+    return { page: 'blog', article: null };
   }
-  return { page: 'home', articleId: null };
+  if (raw.startsWith('#/article/')) {
+    const id = decodeURIComponent(raw.slice('#/article/'.length).split('?')[0]);
+    const found = ARTICLES.find((a) => a.id === id) || null;
+    if (found) {
+      return { page: 'article', article: found };
+    }
+    return { page: 'blog', article: null };
+  }
+  if (raw === '#/help' || raw.startsWith('#/help?')) {
+    return { page: 'help', article: null };
+  }
+  if (raw === '#/contact' || raw.startsWith('#/contact?')) {
+    return { page: 'contact', article: null };
+  }
+  const sec = raw.replace(/^#/, '') as NavSectionId;
+  if (NAV_SECTIONS.includes(sec)) {
+    return { page: 'home', article: null, section: sec };
+  }
+  return { page: 'home', article: null };
 }
 
 export default function App() {
-  const [route, setRoute] = useState<ParsedRoute>(parseRouteFromLocation);
-  const currentPage = route.page;
-
-  const [activeNav, setActiveNav] = useState<NavSectionId>(() => {
-    const initial = parseRouteFromLocation();
-    if (initial.page === 'shop') return 'shop';
-    if (initial.page === 'blog' || initial.page === 'article') return 'blog';
-    if (initial.page === 'help') return 'help';
-    if (initial.page === 'contact') return 'contact';
-    return 'home';
-  });
+  const initialRoute = parseHashRoute();
+  const [currentPage, setCurrentPage] = useState<PageRoute>(initialRoute.page);
+  const [activeNav, setActiveNav] = useState<NavSectionId>(initialRoute.section || 'home');
   const [activeCategory, setActiveCategory] = useState<ProductCategory>('Semua');
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [selectedArticle, setSelectedArticle] = useState<Article | null>(initialRoute.article);
+  const [modalArticle, setModalArticle] = useState<Article | null>(null);
 
-  const [scrollY, setScrollY] = useState(0);
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
   const [headerScrolled, setHeaderScrolled] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState<boolean>(() => prefersReducedMotion());
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [showBackToTop, setShowBackToTop] = useState(false);
+  const reducedMotion = prefersReducedMotion();
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
-    window.setTimeout(() => {
-      setToastMessage((curr) => (curr === message ? null : curr));
-    }, 3400);
-  }, []);
-
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
-  // Sync browser hash navigation (Back / Forward)
-  useEffect(() => {
-    const onHashChange = () => {
-      const next = parseRouteFromLocation();
-      setRoute(next);
-      if (next.page === 'shop') setActiveNav('shop');
-      else if (next.page === 'blog' || next.page === 'article') setActiveNav('blog');
-      else if (next.page === 'help') setActiveNav('help');
-      else if (next.page === 'contact') setActiveNav('contact');
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
-
-  // Scroll Reveal Observer (bidirectional scroll-down & scroll-up across pages)
-  useEffect(() => {
-    const elements = Array.from(document.querySelectorAll('.reveal-el'));
-    if (reducedMotion) {
-      elements.forEach((el) => el.classList.add('is-visible'));
-      return;
+    if (toastTimerRef.current) {
+      window.clearTimeout(toastTimerRef.current);
     }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 3200);
+  }, []);
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          const el = entry.target;
-          if (entry.isIntersecting) {
-            el.classList.add('is-visible');
-          } else {
-            el.classList.remove('is-visible');
-            if (entry.boundingClientRect.top < 0) {
-              el.classList.remove('from-bottom');
-              el.classList.add('from-top');
-            } else {
-              el.classList.remove('from-top');
-              el.classList.add('from-bottom');
-            }
-          }
-        });
-      },
-      { threshold: 0.06, rootMargin: '0px 0px -16px 0px' }
-    );
-
-    elements.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, [reducedMotion, currentPage]);
-
-  // ScrollSpy + Header Shadow + Scroll Progress
   useEffect(() => {
-    let ticking = false;
-    const handleScroll = () => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(() => {
-        const currentY = window.scrollY;
-        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-        const progress = Math.min(1, Math.max(0, currentY / maxScroll));
-
-        setScrollY(currentY);
-        setScrollProgress(progress);
-        setHeaderScrolled(currentY > 16);
-
-        if (currentPage === 'home') {
-          const scrollMarker = currentY + 180;
-          let currentSection: NavSectionId = NAV_SECTIONS[0];
-          NAV_SECTIONS.forEach((id) => {
-            const sec = document.getElementById(id);
-            if (sec && sec.offsetTop <= scrollMarker) {
-              currentSection = id;
-            }
-          });
-          setActiveNav(currentSection);
-        }
-        ticking = false;
-      });
+    return () => {
+      if (toastTimerRef.current) {
+        window.clearTimeout(toastTimerRef.current);
+      }
     };
+  }, []);
 
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [currentPage]);
+  const scrollTop = useCallback(() => {
+    window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+  }, [reducedMotion]);
 
   const handleNavigate = useCallback(
     (page: 'home' | 'shop' | 'blog' | 'help' | 'contact', section?: NavSectionId) => {
-      if (page === 'shop') {
-        setRoute({ page: 'shop', articleId: null });
-        setActiveNav('shop');
-        if (window.location.hash !== '#/shop') {
-          window.history.pushState(null, '', '#/shop');
+      if (page === 'home') {
+        const targetSection = section || 'home';
+        const nextHash = `#${targetSection}`;
+        if (window.location.hash !== nextHash) {
+          window.history.pushState(null, '', nextHash);
         }
-        window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+        setCurrentPage('home');
+        setActiveNav(targetSection);
+        if (targetSection === 'home') {
+          scrollTop();
+        } else {
+          window.setTimeout(() => scrollToSection(targetSection), 60);
+        }
         return;
       }
 
-      if (page === 'blog') {
-        setRoute({ page: 'blog', articleId: null });
-        setActiveNav('blog');
-        if (window.location.hash !== '#/blog') {
-          window.history.pushState(null, '', '#/blog');
-        }
-        window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
-        return;
-      }
-
-      if (page === 'help') {
-        setRoute({ page: 'help', articleId: null });
-        setActiveNav('help');
-        if (window.location.hash !== '#/help') {
-          window.history.pushState(null, '', '#/help');
-        }
-        window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
-        return;
-      }
-
-      if (page === 'contact') {
-        setRoute({ page: 'contact', articleId: null });
-        setActiveNav('contact');
-        if (window.location.hash !== '#/contact') {
-          window.history.pushState(null, '', '#/contact');
-        }
-        window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
-        return;
-      }
-
-      const wasSeparatePage = currentPage !== 'home';
-      setRoute({ page: 'home', articleId: null });
-      const targetSection = section || 'home';
-      setActiveNav(targetSection);
-
-      if (window.location.hash.startsWith('#/')) {
-        window.history.pushState(null, '', `#${targetSection}`);
-      }
-
-      if (wasSeparatePage) {
-        window.setTimeout(() => {
-          if (targetSection === 'home') {
-            window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
-          } else {
-            scrollToSection(targetSection);
-          }
-        }, 60);
-      } else if (targetSection === 'home') {
-        window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
-      } else {
-        scrollToSection(targetSection);
-      }
-    },
-    [currentPage, reducedMotion]
-  );
-
-  const handleOpenArticle = useCallback(
-    (article: Article) => {
-      setRoute({ page: 'article', articleId: article.id });
-      setActiveNav('blog');
-      const nextHash = `#/blog/${encodeURIComponent(article.id)}`;
+      const nextHash = `#/${page}`;
       if (window.location.hash !== nextHash) {
         window.history.pushState(null, '', nextHash);
       }
-      window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+      setCurrentPage(page);
+      setActiveNav(page);
+      scrollTop();
     },
-    [reducedMotion]
+    [scrollTop]
   );
 
-  const handleResetSearchAndFilter = useCallback(() => {
-    setActiveCategory('Semua');
-    setSearchQuery('');
-  }, []);
+  const handleOpenShopPage = useCallback(() => {
+    handleNavigate('shop');
+  }, [handleNavigate]);
 
-  const handleSelectCategoryAndScroll = useCallback(
+  const handleOpenBlogPage = useCallback(() => {
+    handleNavigate('blog');
+  }, [handleNavigate]);
+
+  const handleOpenHelpPage = useCallback(() => {
+    handleNavigate('help');
+  }, [handleNavigate]);
+
+  const handleOpenContactPage = useCallback(() => {
+    handleNavigate('contact');
+  }, [handleNavigate]);
+
+  const handleSelectCategoryAndNavigate = useCallback(
     (category: ProductCategory) => {
       setActiveCategory(category);
       handleNavigate('shop');
@@ -277,13 +165,125 @@ export default function App() {
     [handleNavigate]
   );
 
-  const activeArticle =
-    currentPage === 'article'
-      ? ARTICLES.find((a) => a.id === route.articleId) || ARTICLES[0]
-      : null;
+  const handleOpenArticle = useCallback(
+    (article: Article) => {
+      setSelectedArticle(article);
+      const nextHash = `#/blog/${encodeURIComponent(article.id)}`;
+      if (window.location.hash !== nextHash) {
+        window.history.pushState(null, '', nextHash);
+      }
+      setCurrentPage('article');
+      setActiveNav('blog');
+      scrollTop();
+    },
+    [scrollTop]
+  );
+
+  const handleNavigateHome = useCallback(
+    (section?: NavSectionId) => {
+      handleNavigate('home', section);
+    },
+    [handleNavigate]
+  );
+
+  // Sync with browser back/forward hash navigation
+  useEffect(() => {
+    const onHashChange = () => {
+      const route = parseHashRoute();
+      setCurrentPage(route.page);
+      if (route.article) {
+        setSelectedArticle(route.article);
+      }
+      if (route.page === 'home') {
+        const target = route.section || 'home';
+        setActiveNav(target);
+        if (target !== 'home') {
+          window.setTimeout(() => scrollToSection(target), 60);
+        }
+      } else if (route.page === 'article') {
+        setActiveNav('blog');
+      } else {
+        setActiveNav(route.page);
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  // Scroll progress, header shadow, back-to-top button, and home section spy
+  useEffect(() => {
+    const handleScroll = () => {
+      const y = window.scrollY;
+      setHeaderScrolled(y > 12);
+      setShowBackToTop(y > 420);
+
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = docHeight > 0 ? Math.min(1, Math.max(0, y / docHeight)) : 0;
+      setScrollProgress(progress);
+
+      if (currentPage === 'home') {
+        const pivot = window.innerHeight * 0.35;
+        let current: NavSectionId = 'home';
+        for (const id of NAV_SECTIONS) {
+          const el = document.getElementById(id);
+          if (!el) continue;
+          const rect = el.getBoundingClientRect();
+          if (rect.top <= pivot) {
+            current = id;
+          }
+        }
+        setActiveNav(current);
+      }
+    };
+
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('resize', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('resize', handleScroll);
+    };
+  }, [currentPage]);
+
+  // Bidirectional IntersectionObserver so .reveal-el sections animate smoothly into view
+  useEffect(() => {
+    const targets = Array.from(document.querySelectorAll<HTMLElement>('.reveal-el'));
+    if (targets.length === 0) return;
+
+    if (reducedMotion || typeof IntersectionObserver === 'undefined') {
+      targets.forEach((el) => el.classList.add('is-visible'));
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+          }
+        });
+      },
+      {
+        rootMargin: '0px 0px -40px 0px',
+        threshold: 0.08,
+      }
+    );
+
+    targets.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 0.96 && rect.bottom > 0) {
+        el.classList.add('is-visible');
+      }
+      observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, [currentPage, selectedArticle, reducedMotion]);
+
+  const activeArticle = selectedArticle || ARTICLES[0];
 
   return (
-    <div className="min-h-screen bg-canvas text-espresso font-sans">
+    <div className="min-h-screen bg-canvas text-espresso flex flex-col">
       <ScrollProgressBar progress={scrollProgress} />
 
       <Navbar
@@ -297,110 +297,104 @@ export default function App() {
         setIsSearchOpen={setIsSearchOpen}
       />
 
-      {currentPage === 'shop' ? (
-        <main>
+      <main className="flex-1">
+        {currentPage === 'home' && (
+          <>
+            <HeroSection />
+            <ShopSection
+              searchQuery={searchQuery}
+              onResetSearch={() => setSearchQuery('')}
+              onOpenQuickView={setQuickViewProduct}
+              onOpenShopPage={handleOpenShopPage}
+            />
+            <HelpSection onOpenHelpPage={handleOpenHelpPage} />
+            <PhotoboothVideoSection onOpenShopPage={handleOpenShopPage} />
+            <div id="contact" className="bg-espresso text-canvas scroll-mt-20">
+              <SiteFooter
+                onSelectCategoryAndScroll={handleSelectCategoryAndNavigate}
+                onNavigateSection={(sec) => {
+                  if (sec === 'shop') {
+                    handleNavigate('shop');
+                  } else if (sec === 'blog') {
+                    handleNavigate('blog');
+                  } else if (sec === 'help') {
+                    handleNavigate('help');
+                  } else if (sec === 'contact') {
+                    handleNavigate('contact');
+                  } else if (sec === 'home') {
+                    scrollTop();
+                  } else {
+                    scrollToSection(sec);
+                  }
+                }}
+              />
+            </div>
+          </>
+        )}
+
+        {currentPage === 'shop' && (
           <ShopPage
             activeCategory={activeCategory}
             onSelectCategory={setActiveCategory}
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             onOpenQuickView={setQuickViewProduct}
-            onNavigateHome={(sec) => handleNavigate('home', sec)}
-            onOpenBlogPage={() => handleNavigate('blog')}
-            onOpenHelpPage={() => handleNavigate('help')}
-            onOpenContactPage={() => handleNavigate('contact')}
+            onNavigateHome={handleNavigateHome}
+            onOpenBlogPage={handleOpenBlogPage}
+            onOpenHelpPage={handleOpenHelpPage}
+            onOpenContactPage={handleOpenContactPage}
           />
-        </main>
-      ) : currentPage === 'blog' ? (
-        <main>
+        )}
+
+        {currentPage === 'blog' && (
           <BlogPage
             onOpenArticle={handleOpenArticle}
-            onNavigateHome={(sec) => handleNavigate('home', sec)}
-            onSelectCategoryShop={handleSelectCategoryAndScroll}
-            onOpenShopPage={() => handleNavigate('shop')}
-            onOpenHelpPage={() => handleNavigate('help')}
-            onOpenContactPage={() => handleNavigate('contact')}
+            onNavigateHome={handleNavigateHome}
+            onSelectCategoryShop={handleSelectCategoryAndNavigate}
+            onOpenShopPage={handleOpenShopPage}
+            onOpenHelpPage={handleOpenHelpPage}
+            onOpenContactPage={handleOpenContactPage}
           />
-        </main>
-      ) : currentPage === 'article' && activeArticle ? (
-        <main>
+        )}
+
+        {currentPage === 'article' && (
           <ArticlePage
             article={activeArticle}
-            onBackToBlog={() => handleNavigate('blog')}
+            onBackToBlog={handleOpenBlogPage}
             onOpenArticle={handleOpenArticle}
-            onOpenShopPage={() => handleNavigate('shop')}
-            onOpenHelpPage={() => handleNavigate('help')}
-            onOpenContactPage={() => handleNavigate('contact')}
-            onNavigateHome={(sec) => handleNavigate('home', sec)}
-            onSelectCategoryShop={handleSelectCategoryAndScroll}
+            onOpenShopPage={handleOpenShopPage}
+            onOpenHelpPage={handleOpenHelpPage}
+            onOpenContactPage={handleOpenContactPage}
+            onNavigateHome={handleNavigateHome}
+            onSelectCategoryShop={handleSelectCategoryAndNavigate}
           />
-        </main>
-      ) : currentPage === 'help' ? (
-        <main>
+        )}
+
+        {currentPage === 'help' && (
           <HelpPage
-            onNavigateHome={(sec) => handleNavigate('home', sec)}
-            onOpenShopPage={() => handleNavigate('shop')}
-            onOpenBlogPage={() => handleNavigate('blog')}
-            onOpenContactPage={() => handleNavigate('contact')}
-            onSelectCategoryShop={handleSelectCategoryAndScroll}
+            onNavigateHome={handleNavigateHome}
+            onOpenShopPage={handleOpenShopPage}
+            onOpenBlogPage={handleOpenBlogPage}
+            onOpenContactPage={handleOpenContactPage}
+            onSelectCategoryShop={handleSelectCategoryAndNavigate}
             onShowToast={showToast}
           />
-        </main>
-      ) : currentPage === 'contact' ? (
-        <main>
+        )}
+
+        {currentPage === 'contact' && (
           <ContactPage
-            onNavigateHome={(sec) => handleNavigate('home', sec)}
-            onOpenShopPage={() => handleNavigate('shop')}
-            onOpenBlogPage={() => handleNavigate('blog')}
-            onOpenHelpPage={() => handleNavigate('help')}
-            onSelectCategoryShop={handleSelectCategoryAndScroll}
+            onNavigateHome={handleNavigateHome}
+            onOpenShopPage={handleOpenShopPage}
+            onOpenBlogPage={handleOpenBlogPage}
+            onOpenHelpPage={handleOpenHelpPage}
+            onSelectCategoryShop={handleSelectCategoryAndNavigate}
             onShowToast={showToast}
           />
-        </main>
-      ) : (
-        <main>
-          <HeroSection />
-
-          <ShopSection
-            searchQuery={searchQuery}
-            onResetSearch={handleResetSearchAndFilter}
-            onOpenQuickView={setQuickViewProduct}
-            onOpenShopPage={() => handleNavigate('shop')}
-          />
-
-          <HelpSection
-            onOpenHelpPage={() => handleNavigate('help')}
-          />
-
-          <PhotoboothVideoSection
-            onOpenShopPage={() => handleNavigate('shop')}
-          />
-
-          <div id="contact" className="bg-espresso text-canvas scroll-mt-20">
-            <SiteFooter
-              onSelectCategoryAndScroll={handleSelectCategoryAndScroll}
-              onNavigateSection={(sec) => {
-                if (sec === 'shop') {
-                  handleNavigate('shop');
-                } else if (sec === 'blog') {
-                  handleNavigate('blog');
-                } else if (sec === 'help') {
-                  handleNavigate('help');
-                } else if (sec === 'contact') {
-                  handleNavigate('contact');
-                } else if (sec === 'home') {
-                  window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
-                } else {
-                  scrollToSection(sec);
-                }
-              }}
-            />
-          </div>
-        </main>
-      )}
+        )}
+      </main>
 
       <BackToTopButton
-        visible={scrollY > 360}
+        visible={showBackToTop}
         progress={scrollProgress}
         reducedMotion={reducedMotion}
       />
@@ -408,6 +402,12 @@ export default function App() {
       <QuickViewModal
         product={quickViewProduct}
         onClose={() => setQuickViewProduct(null)}
+      />
+
+      <ArticleModal
+        article={modalArticle}
+        onClose={() => setModalArticle(null)}
+        onExploreTemplates={() => handleSelectCategoryAndNavigate('Semua')}
       />
 
       <ToastNotification message={toastMessage} />

@@ -30,7 +30,16 @@ export const PhotoboothVideoSection: React.FC<PhotoboothVideoSectionProps> = ({
     const video = videoRef.current;
     if (!video) return;
     if (video.paused) {
-      video.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+      video.muted = false;
+      setIsMuted(false);
+      video
+        .play()
+        .then(() => setIsPlaying(true))
+        .catch(() => {
+          video.muted = true;
+          setIsMuted(true);
+          video.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+        });
     } else {
       video.pause();
       setIsPlaying(false);
@@ -40,8 +49,12 @@ export const PhotoboothVideoSection: React.FC<PhotoboothVideoSectionProps> = ({
   const toggleMute = () => {
     const video = videoRef.current;
     if (!video) return;
-    video.muted = !video.muted;
-    setIsMuted(video.muted);
+    const nextMuted = !video.muted;
+    video.muted = nextMuted;
+    setIsMuted(nextMuted);
+    if (!nextMuted && video.paused) {
+      video.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+    }
   };
 
   return (

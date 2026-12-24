@@ -30,11 +30,44 @@ export const ContactPage: React.FC<ContactPageProps> = ({
   onShowToast,
 }) => {
   const [firstName, setFirstName] = useState('');
+  const [firstNameError, setFirstNameError] = useState('');
   const [lastName, setLastName] = useState('');
+  const [lastNameError, setLastNameError] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [phoneError, setPhoneError] = useState('');
   const [message, setMessage] = useState('');
   const [feedback, setFeedback] = useState<{ text: string; isError: boolean } | null>(null);
+
+  const handleFirstNameChange = (value: string) => {
+    if (/\d/.test(value)) {
+      setFirstNameError('Nama depan hanya boleh berisi huruf dan simbol, tidak boleh angka.');
+      setFirstName(value.replace(/\d/g, ''));
+      return;
+    }
+    setFirstNameError('');
+    setFirstName(value);
+  };
+
+  const handleLastNameChange = (value: string) => {
+    if (/\d/.test(value)) {
+      setLastNameError('Nama belakang hanya boleh berisi huruf dan simbol, tidak boleh angka.');
+      setLastName(value.replace(/\d/g, ''));
+      return;
+    }
+    setLastNameError('');
+    setLastName(value);
+  };
+
+  const handlePhoneChange = (value: string) => {
+    if (/\D/.test(value)) {
+      setPhoneError('Nomor WhatsApp / HP hanya boleh berisi angka.');
+      setPhone(value.replace(/\D/g, ''));
+      return;
+    }
+    setPhoneError('');
+    setPhone(value);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,6 +76,39 @@ export const ContactPage: React.FC<ContactPageProps> = ({
     const mail = email.trim();
     const wa = phone.trim();
     const msg = message.trim();
+
+    let hasFieldError = false;
+    if (!fName) {
+      setFirstNameError('Nama depan wajib diisi (hanya huruf dan simbol).');
+      hasFieldError = true;
+    } else if (/\d/.test(fName)) {
+      setFirstNameError('Nama depan hanya boleh berisi huruf dan simbol, tidak boleh angka.');
+      hasFieldError = true;
+    } else {
+      setFirstNameError('');
+    }
+
+    if (lName && /\d/.test(lName)) {
+      setLastNameError('Nama belakang hanya boleh berisi huruf dan simbol, tidak boleh angka.');
+      hasFieldError = true;
+    } else {
+      setLastNameError('');
+    }
+
+    if (wa && !/^\d+$/.test(wa)) {
+      setPhoneError('Nomor WhatsApp / HP hanya boleh berisi angka.');
+      hasFieldError = true;
+    } else {
+      setPhoneError('');
+    }
+
+    if (hasFieldError) {
+      setFeedback({
+        text: 'Mohon periksa kembali kolom nama (huruf & simbol saja) dan Nomor WhatsApp (angka saja).',
+        isError: true,
+      });
+      return;
+    }
 
     if (!fName || (!mail && !wa) || !msg) {
       setFeedback({
@@ -72,6 +138,9 @@ export const ContactPage: React.FC<ContactPageProps> = ({
     setEmail('');
     setPhone('');
     setMessage('');
+    setFirstNameError('');
+    setLastNameError('');
+    setPhoneError('');
 
     if (onShowToast) {
       onShowToast('Pesan berhasil dikirim ke MEOWMORIES!');
@@ -267,10 +336,20 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                       type="text"
                       required
                       value={firstName}
-                      onChange={(e) => setFirstName(e.target.value)}
+                      onChange={(e) => handleFirstNameChange(e.target.value)}
                       placeholder="Nama Depan"
-                      className="w-full px-4 py-3 rounded-xl bg-white/85 border border-atelier text-sm text-espresso placeholder:text-taupe/65 focus:outline-none focus:border-clay"
+                      aria-invalid={Boolean(firstNameError)}
+                      className={`w-full px-4 py-3 rounded-xl bg-white/85 border text-sm text-espresso placeholder:text-taupe/65 focus:outline-none ${
+                        firstNameError
+                          ? 'border-red-500 focus:border-red-600'
+                          : 'border-atelier focus:border-clay'
+                      }`}
                     />
+                    {firstNameError && (
+                      <p className="mt-1 text-[11px] font-medium text-red-600">
+                        {firstNameError}
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -284,10 +363,20 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                       id="contact-page-lastname"
                       type="text"
                       value={lastName}
-                      onChange={(e) => setLastName(e.target.value)}
+                      onChange={(e) => handleLastNameChange(e.target.value)}
                       placeholder="Nama Belakang"
-                      className="w-full px-4 py-3 rounded-xl bg-white/85 border border-atelier text-sm text-espresso placeholder:text-taupe/65 focus:outline-none focus:border-clay"
+                      aria-invalid={Boolean(lastNameError)}
+                      className={`w-full px-4 py-3 rounded-xl bg-white/85 border text-sm text-espresso placeholder:text-taupe/65 focus:outline-none ${
+                        lastNameError
+                          ? 'border-red-500 focus:border-red-600'
+                          : 'border-atelier focus:border-clay'
+                      }`}
                     />
+                    {lastNameError && (
+                      <p className="mt-1 text-[11px] font-medium text-red-600">
+                        {lastNameError}
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -317,11 +406,22 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                     <input
                       id="contact-page-phone"
                       type="tel"
+                      inputMode="numeric"
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
+                      onChange={(e) => handlePhoneChange(e.target.value)}
                       placeholder="Nomor WhatsApp"
-                      className="w-full px-4 py-3 rounded-xl bg-white/85 border border-atelier text-sm text-espresso placeholder:text-taupe/65 focus:outline-none focus:border-clay"
+                      aria-invalid={Boolean(phoneError)}
+                      className={`w-full px-4 py-3 rounded-xl bg-white/85 border text-sm text-espresso placeholder:text-taupe/65 focus:outline-none ${
+                        phoneError
+                          ? 'border-red-500 focus:border-red-600'
+                          : 'border-atelier focus:border-clay'
+                      }`}
                     />
+                    {phoneError && (
+                      <p className="mt-1 text-[11px] font-medium text-red-600">
+                        {phoneError}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -344,7 +444,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                   <div
                     className={`rounded-xl px-4 py-3 text-xs leading-relaxed border ${
                       feedback.isError
-                        ? 'bg-clay/10 border-clay/35 text-clay font-medium'
+                        ? 'bg-red-50 border-red-400 text-red-600 font-medium'
                         : 'bg-white border-atelier text-espresso'
                     }`}
                   >

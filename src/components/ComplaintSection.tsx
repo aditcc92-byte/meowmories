@@ -22,6 +22,13 @@ export type ComplaintResolution =
   | 'Pengembalian Dana (Refund)'
   | 'Panduan & Penjelasan Admin';
 
+export interface ComplaintCategoryDetail {
+  id: ComplaintCategoryId;
+  label: string;
+  subjectLabel: string;
+  reason: string;
+}
+
 export interface ComplaintTicket {
   id: string;
   createdAt: string;
@@ -30,6 +37,8 @@ export interface ComplaintTicket {
   orderRef: string;
   category: ComplaintCategoryId;
   categoryLabel: string;
+  categories?: ComplaintCategoryId[];
+  categoryDetails?: ComplaintCategoryDetail[];
   reason: string;
   subjectLabel: string;
   subjectImage?: string;
@@ -138,20 +147,28 @@ function generateTicketId(): string {
 export const ComplaintSection: React.FC<{
   onShowToast?: (message: string) => void;
 }> = ({ onShowToast }) => {
-  const [category, setCategory] = useState<ComplaintCategoryId>('produk');
-  const activeCatObj =
-    COMPLAINT_CATEGORIES.find((c) => c.id === category) || COMPLAINT_CATEGORIES[0];
+  const [selectedCategories, setSelectedCategories] = useState<ComplaintCategoryId[]>(['produk']);
 
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>(() =>
     PRODUCTS[0]?.id ? [PRODUCTS[0].id] : []
   );
-  const [nonProductSubject, setNonProductSubject] = useState<string>(
-    COMPLAINT_CATEGORIES[1].subjectOptions?.[0] || ''
-  );
-  const [reason, setReason] = useState<string>(COMPLAINT_CATEGORIES[0].reasons[0]);
+  const [categorySubjects, setCategorySubjects] = useState<Record<ComplaintCategoryId, string>>(() => ({
+    produk: '',
+    pelayanan: COMPLAINT_CATEGORIES[1].subjectOptions?.[0] || '',
+    pembayaran: COMPLAINT_CATEGORIES[2].subjectOptions?.[0] || '',
+    lainnya: COMPLAINT_CATEGORIES[3].subjectOptions?.[0] || '',
+  }));
+  const [categoryReasons, setCategoryReasons] = useState<Record<ComplaintCategoryId, string>>(() => ({
+    produk: COMPLAINT_CATEGORIES[0].reasons[0],
+    pelayanan: COMPLAINT_CATEGORIES[1].reasons[0],
+    pembayaran: COMPLAINT_CATEGORIES[2].reasons[0],
+    lainnya: COMPLAINT_CATEGORIES[3].reasons[0],
+  }));
   const [resolution, setResolution] = useState<ComplaintResolution>('Kirim Ulang Link Template');
   const [customerName, setCustomerName] = useState('');
+  const [customerNameError, setCustomerNameError] = useState('');
   const [contactInfo, setContactInfo] = useState('');
+  const [contactInfoError, setContactInfoError] = useState('');
   const [orderRef, setOrderRef] = useState('');
   const [rating, setRating] = useState<number>(3);
   const [description, setDescription] = useState('');
@@ -191,6 +208,10 @@ export const ComplaintSection: React.FC<{
   }, [previewProductImg]);
 
   const selectedProducts = PRODUCTS.filter((p) => selectedProductIds.includes(p.id));
+  const activeCategoryObjs = COMPLAINT_CATEGORIES.filter((c) =>
+    selectedCategories.includes(c.id)
+  );
+  const isProductSelected = selectedCategories.includes('produk');
 
   const toggleProductSelection = (productId: string) => {
     setSelectedProductIds((prev) =>
@@ -198,35 +219,33 @@ export const ComplaintSection: React.FC<{
     );
   };
 
-  const handleCategoryChange = (nextId: ComplaintCategoryId) => {
-    setCategory(nextId);
-    const nextCat = COMPLAINT_CATEGORIES.find((c) => c.id === nextId);
-    if (nextCat) {
-      if (nextCat.reasons.length > 0) {
-        setReason(nextCat.reasons[0]);
-      }
-      if (nextCat.subjectOptions && nextCat.subjectOptions.length > 0) {
-        setNonProductSubject(nextCat.subjectOptions[0]);
-      }
-    }
-    if (nextId === 'pelayanan' || nextId === 'lainnya') {
-      setResolution('Panduan & Penjelasan Admin');
-    } else {
-      setResolution('Kirim Ulang Link Template');
-    }
+  const handleCategoryToggle = (targetId: ComplaintCategoryId) => {
+    setSelectedCategories((prev) =>
+      prev.includes(targetId) ? prev.filter((id) => id !== targetId) : [...prev, targetId]
+    );
   };
 
   const buildTicketWhatsAppUrl = (ticket: ComplaintTicket) => {
-    const subjectPrefix =
-      ticket.category === 'produk' ? 'Produk Terkait' : 'Kanal / Topik Terkait';
+    const detailLines =
+      ticket.categoryDetails && ticket.categoryDetails.length > 0
+        ? ticket.categoryDetails.map(
+            (d, idx) =>
+              `  ${idx + 1}. *${d.label}* — ${d.id === 'produk' ? 'Produk' : 'Kanal/Topik'}: ${d.subjectLabel} | Kendala: ${d.reason}`
+          )
+        : [
+            `• ${ticket.category === 'produk' ? 'Produk Terkait' : 'Kanal / Topik Terkait'}: ${ticket.subjectLabel}`,
+            `• Kendala: ${ticket.reason}`,
+          ];
+
     const lines = [
       `Halo Admin MEOWMORIES, saya ingin mengajukan *Komplain Pesanan (${ticket.id})*:`,
       `• Nama: ${ticket.customerName}`,
       `• Kontak: ${ticket.contactInfo}`,
       ticket.orderRef ? `• Ref Pesanan / Lynk.id: ${ticket.orderRef}` : '',
-      `• Kategori: ${ticket.categoryLabel}`,
-      `• ${subjectPrefix}: ${ticket.subjectLabel}`,
-      `• Kendala: ${ticket.reason}`,
+      `• Kategori (${ticket.categoryDetails?.length || 1}): ${ticket.categoryLabel}`,
+      ...(ticket.categoryDetails && ticket.categoryDetails.length > 0
+        ? ['• Rincian per Kategori:', ...detailLines]
+        : detailLines),
       `• Solusi Diharapkan: ${ticket.resolution}`,
       `• Penilaian Layanan: ${ticket.rating}/5 Bintang`,
       `• Kronologi: ${ticket.description}`,
@@ -237,15 +256,64 @@ export const ComplaintSection: React.FC<{
     return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines)}`;
   };
 
+  const handleCustomerNameChange = (value: string) => {
+    if (/\d/.test(value)) {
+      setCustomerNameError('Nama hanya boleh berisi huruf dan simbol, tidak boleh angka.');
+      setCustomerName(value.replace(/\d/g, ''));
+      return;
+    }
+    setCustomerNameError('');
+    setCustomerName(value);
+  };
+
+  const handleContactInfoChange = (value: string) => {
+    if (/\D/.test(value)) {
+      setContactInfoError('Nomor HP / WhatsApp hanya boleh berisi angka.');
+      setContactInfo(value.replace(/\D/g, ''));
+      return;
+    }
+    setContactInfoError('');
+    setContactInfo(value);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedName = customerName.trim();
     const trimmedContact = contactInfo.trim();
     const trimmedDesc = description.trim();
 
-    if (!trimmedName || !trimmedContact) {
+    if (activeCategoryObjs.length === 0) {
       setFeedback({
-        text: 'Mohon isi Nama Lengkap dan Nomor WhatsApp / Email agar tim kami dapat menindaklanjuti komplain Anda.',
+        text: 'Mohon pilih minimal satu kategori komplain sebelum mengirim pengajuan.',
+        isError: true,
+      });
+      return;
+    }
+
+    let hasFieldError = false;
+    if (!trimmedName) {
+      setCustomerNameError('Nama lengkap wajib diisi (hanya huruf dan simbol).');
+      hasFieldError = true;
+    } else if (/\d/.test(trimmedName)) {
+      setCustomerNameError('Nama hanya boleh berisi huruf dan simbol, tidak boleh angka.');
+      hasFieldError = true;
+    } else {
+      setCustomerNameError('');
+    }
+
+    if (!trimmedContact) {
+      setContactInfoError('Nomor HP / WhatsApp wajib diisi (hanya angka).');
+      hasFieldError = true;
+    } else if (!/^\d+$/.test(trimmedContact)) {
+      setContactInfoError('Nomor HP / WhatsApp hanya boleh berisi angka.');
+      hasFieldError = true;
+    } else {
+      setContactInfoError('');
+    }
+
+    if (hasFieldError) {
+      setFeedback({
+        text: 'Mohon periksa kembali Nama Lengkap (huruf & simbol saja) dan Nomor HP / WhatsApp (angka saja).',
         isError: true,
       });
       return;
@@ -259,8 +327,7 @@ export const ComplaintSection: React.FC<{
       return;
     }
 
-    const isProductCat = category === 'produk';
-    if (isProductCat && selectedProducts.length === 0) {
+    if (isProductSelected && selectedProducts.length === 0) {
       setFeedback({
         text: 'Mohon pilih minimal satu foto produk yang ingin dikomplain.',
         isError: true,
@@ -268,9 +335,20 @@ export const ComplaintSection: React.FC<{
       return;
     }
 
-    const subjectLabel = isProductCat
-      ? selectedProducts.map((p) => `${p.name} (${p.category})`).join(', ')
-      : nonProductSubject;
+    const categoryDetails: ComplaintCategoryDetail[] = activeCategoryObjs.map((cat) => ({
+      id: cat.id,
+      label: cat.label,
+      subjectLabel:
+        cat.id === 'produk'
+          ? selectedProducts.map((p) => `${p.name} (${p.category})`).join(', ')
+          : categorySubjects[cat.id] || cat.subjectOptions?.[0] || '-',
+      reason: categoryReasons[cat.id] || cat.reasons[0] || '-',
+    }));
+
+    const primaryDetail = categoryDetails[0];
+    const combinedCategoryLabel = activeCategoryObjs.map((c) => c.label).join(', ');
+    const combinedSubjectLabel = categoryDetails.map((d) => d.subjectLabel).join(' · ');
+    const combinedReason = categoryDetails.map((d) => d.reason).join('; ');
 
     const newTicket: ComplaintTicket = {
       id: generateTicketId(),
@@ -284,12 +362,14 @@ export const ComplaintSection: React.FC<{
       customerName: trimmedName,
       contactInfo: trimmedContact,
       orderRef: orderRef.trim(),
-      category,
-      categoryLabel: activeCatObj.label,
-      reason,
-      subjectLabel,
-      subjectImage: isProductCat ? selectedProducts[0]?.image : undefined,
-      subjectImages: isProductCat
+      category: primaryDetail.id,
+      categoryLabel: combinedCategoryLabel,
+      categories: activeCategoryObjs.map((c) => c.id),
+      categoryDetails,
+      reason: combinedReason,
+      subjectLabel: combinedSubjectLabel,
+      subjectImage: isProductSelected ? selectedProducts[0]?.image : undefined,
+      subjectImages: isProductSelected
         ? selectedProducts.map((p) => ({
             name: `${p.name} (${p.category})`,
             src: p.image,
@@ -307,7 +387,7 @@ export const ComplaintSection: React.FC<{
     setOrderRef('');
     setDescription('');
     setRating(3);
-    if (isProductCat) {
+    if (isProductSelected) {
       setSelectedProductIds(PRODUCTS[0]?.id ? [PRODUCTS[0].id] : []);
     }
     setFeedback({
@@ -368,32 +448,44 @@ export const ComplaintSection: React.FC<{
           </p>
         </div>
 
-        {/* Main 12-col Split: Complaint Form (7 cols) + Guarantee & History (5 cols) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left 7 Cols: Shopee-inspired Complaint Form */}
+        {/* Full-width Complaint Form (100%), followed by Studio Guarantee & History below */}
+        <div className="space-y-8">
+          {/* Full Width: Complaint Form */}
           <form
             onSubmit={handleSubmit}
             noValidate
-            className="lg:col-span-7 rounded-2xl bg-white border border-atelier p-6 sm:p-9 space-y-6 shadow-sm reveal-el from-bottom"
+            className="w-full rounded-2xl bg-white border border-atelier p-6 sm:p-9 space-y-6 shadow-sm reveal-el from-bottom"
           >
-            {/* Step 1: Pilih Kategori Komplain */}
+            {/* Step 1: Pilih Kategori Komplain (Multi-Select) */}
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-bold uppercase tracking-[0.12em] text-espresso">
-                  1. Pilih Kategori Komplain
-                </label>
-                <span className="text-[11px] text-taupe">Wajib dipilih</span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <label className="text-xs font-bold uppercase tracking-[0.12em] text-espresso">
+                    1. Pilih Kategori Komplain
+                  </label>
+                  <p className="text-[11px] text-taupe mt-0.5">
+                    Bisa pilih lebih dari satu kategori komplain sekaligus
+                  </p>
+                </div>
+                <span className="text-[11px] font-medium text-clay">
+                  {activeCategoryObjs.length === 0
+                    ? 'Wajib pilih minimal 1'
+                    : `Dipilih (${activeCategoryObjs.length}): ${activeCategoryObjs
+                        .map((c) => c.label)
+                        .join(', ')}`}
+                </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
                 {COMPLAINT_CATEGORIES.map((item) => {
-                  const isActive = category === item.id;
+                  const isActive = selectedCategories.includes(item.id);
                   return (
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => handleCategoryChange(item.id)}
-                      className={`text-left p-3.5 rounded-xl border transition-all duration-150 active:scale-[0.98] cursor-pointer flex items-start gap-3 ${
+                      aria-pressed={isActive}
+                      onClick={() => handleCategoryToggle(item.id)}
+                      className={`relative text-left p-3.5 rounded-xl border transition-all duration-150 active:scale-[0.98] cursor-pointer flex items-start gap-3 ${
                         isActive
                           ? 'bg-espresso text-white border-espresso shadow-sm'
                           : 'bg-canvas hover:bg-linen border-atelier text-espresso'
@@ -406,7 +498,7 @@ export const ComplaintSection: React.FC<{
                       >
                         {getCategoryIcon(item.id)}
                       </span>
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1 pr-5">
                         <p className="text-xs font-semibold leading-snug">{item.label}</p>
                         <p
                           className={`text-[11px] leading-snug mt-0.5 ${
@@ -416,148 +508,182 @@ export const ComplaintSection: React.FC<{
                           {item.shortDesc}
                         </p>
                       </div>
+                      <span
+                        aria-hidden="true"
+                        className={`absolute top-3 right-3 w-4 h-4 rounded-full border flex items-center justify-center transition-colors ${
+                          isActive ? 'bg-clay border-clay text-white' : 'border-taupe/35 bg-white'
+                        }`}
+                      >
+                        {isActive && <Check className="w-2.5 h-2.5" strokeWidth={3} />}
+                      </span>
                     </button>
                   );
                 })}
               </div>
             </div>
 
-            {/* Step 2: Foto Produk (jika kategori === 'produk') ATAU Pilihan Non-Foto untuk kategori lainnya */}
-            <div className="space-y-4 pt-3 border-t border-atelier/70">
-              {category === 'produk' ? (
-                <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <label className="text-xs font-bold uppercase tracking-[0.1em] text-espresso">
-                        2. {activeCatObj.subjectHeading}
-                      </label>
-                      <p className="text-[11px] text-taupe mt-0.5">
-                        Bisa pilih lebih dari satu foto produk
-                      </p>
-                    </div>
-                    <span className="text-[11px] font-medium text-clay max-w-[60%] truncate text-right">
-                      {selectedProducts.length === 0
-                        ? 'Belum ada produk dipilih'
-                        : `Dipilih (${selectedProducts.length}): ${selectedProducts
-                            .map((p) => p.name)
-                            .join(', ')}`}
-                    </span>
-                  </div>
-
-                  {/* Visual Product Photo Picker Grid (Multi-Select) */}
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 max-h-[290px] overflow-y-auto pr-1">
-                    {PRODUCTS.map((product) => {
-                      const isChosen = selectedProductIds.includes(product.id);
-                      return (
-                        <button
-                          key={product.id}
-                          type="button"
-                          aria-pressed={isChosen}
-                          onClick={() => toggleProductSelection(product.id)}
-                          className={`group relative text-left rounded-xl border p-2 transition-all duration-150 active:scale-[0.98] cursor-pointer flex flex-col gap-1.5 ${
-                            isChosen
-                              ? 'border-clay bg-clay/8 ring-1 ring-clay/30'
-                              : 'border-atelier bg-canvas hover:border-espresso/40 hover:bg-linen/60'
-                          }`}
-                        >
-                          <div className="relative aspect-square w-full rounded-lg overflow-hidden bg-white border border-atelier/60">
-                            <img
-                              src={product.image}
-                              alt={product.name}
-                              loading="lazy"
-                              className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
-                            />
-                            {isChosen && (
-                              <span
-                                aria-hidden="true"
-                                className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-clay text-white flex items-center justify-center shadow-sm"
-                              >
-                                <Check className="w-3 h-3" strokeWidth={2.5} />
-                              </span>
-                            )}
-                          </div>
-                          <div className="px-0.5">
-                            <p
-                              className={`text-[11px] font-semibold leading-tight truncate ${
-                                isChosen ? 'text-espresso' : 'text-espresso/90'
-                              }`}
-                            >
-                              {product.name}
-                            </p>
-                            <p className="text-[10px] text-taupe leading-tight mt-0.5">
-                              {product.category}
-                            </p>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="space-y-1.5 pt-1">
-                    <label
-                      htmlFor="complaint-reason-product"
-                      className="block text-xs font-bold uppercase tracking-[0.1em] text-espresso"
-                    >
-                      Alasan Kendala Produk
-                    </label>
-                    <select
-                      id="complaint-reason-product"
-                      value={reason}
-                      onChange={(e) => setReason(e.target.value)}
-                      className="w-full px-3.5 py-3 rounded-xl bg-canvas border border-atelier text-sm text-espresso focus:outline-none focus:border-clay cursor-pointer"
-                    >
-                      {activeCatObj.reasons.map((r) => (
-                        <option key={r} value={r}>
-                          {r}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+            {/* Step 2: Detail per Kategori Terpilih */}
+            <div className="space-y-5 pt-3 border-t border-atelier/70">
+              {activeCategoryObjs.length === 0 ? (
+                <div className="rounded-xl bg-canvas border border-dashed border-atelier p-5 text-center text-xs text-taupe">
+                  Pilih minimal satu kategori komplain pada langkah 1 untuk mengisi detail kendala.
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="complaint-subject"
-                      className="block text-xs font-bold uppercase tracking-[0.1em] text-espresso"
+                activeCategoryObjs.map((catObj) =>
+                  catObj.id === 'produk' ? (
+                    <div
+                      key={catObj.id}
+                      className="space-y-3 rounded-xl bg-canvas/70 border border-atelier/70 p-4 sm:p-5"
                     >
-                      2. {activeCatObj.subjectHeading}
-                    </label>
-                    <select
-                      id="complaint-subject"
-                      value={nonProductSubject}
-                      onChange={(e) => setNonProductSubject(e.target.value)}
-                      className="w-full px-3.5 py-3 rounded-xl bg-canvas border border-atelier text-sm text-espresso focus:outline-none focus:border-clay cursor-pointer"
-                    >
-                      {(activeCatObj.subjectOptions || []).map((opt) => (
-                        <option key={opt} value={opt}>
-                          {opt}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <label className="text-xs font-bold uppercase tracking-[0.1em] text-espresso">
+                            2. {catObj.subjectHeading} ({catObj.label})
+                          </label>
+                          <p className="text-[11px] text-taupe mt-0.5">
+                            Bisa pilih lebih dari satu foto produk
+                          </p>
+                        </div>
+                        <span className="text-[11px] font-medium text-clay max-w-[60%] truncate text-right">
+                          {selectedProducts.length === 0
+                            ? 'Belum ada produk dipilih'
+                            : `Dipilih (${selectedProducts.length}): ${selectedProducts
+                                .map((p) => p.name)
+                                .join(', ')}`}
+                        </span>
+                      </div>
 
-                  <div className="space-y-1.5">
-                    <label
-                      htmlFor="complaint-reason"
-                      className="block text-xs font-bold uppercase tracking-[0.1em] text-espresso"
+                      {/* Visual Product Photo Picker Grid (Multi-Select) */}
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 max-h-[300px] overflow-y-auto pr-1">
+                        {PRODUCTS.map((product) => {
+                          const isChosen = selectedProductIds.includes(product.id);
+                          return (
+                            <button
+                              key={product.id}
+                              type="button"
+                              aria-pressed={isChosen}
+                              onClick={() => toggleProductSelection(product.id)}
+                              className={`group relative text-left rounded-xl border p-2 transition-all duration-150 active:scale-[0.98] cursor-pointer flex flex-col gap-1.5 ${
+                                isChosen
+                                  ? 'border-clay bg-clay/8 ring-1 ring-clay/30'
+                                  : 'border-atelier bg-white hover:border-espresso/40 hover:bg-linen/60'
+                              }`}
+                            >
+                              <div className="relative aspect-square w-full rounded-lg overflow-hidden bg-white border border-atelier/60">
+                                <img
+                                  src={product.image}
+                                  alt={product.name}
+                                  loading="lazy"
+                                  className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
+                                />
+                                {isChosen && (
+                                  <span
+                                    aria-hidden="true"
+                                    className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-clay text-white flex items-center justify-center shadow-sm"
+                                  >
+                                    <Check className="w-3 h-3" strokeWidth={2.5} />
+                                  </span>
+                                )}
+                              </div>
+                              <div className="px-0.5">
+                                <p
+                                  className={`text-[11px] font-semibold leading-tight truncate ${
+                                    isChosen ? 'text-espresso' : 'text-espresso/90'
+                                  }`}
+                                >
+                                  {product.name}
+                                </p>
+                                <p className="text-[10px] text-taupe leading-tight mt-0.5">
+                                  {product.category}
+                                </p>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <div className="space-y-1.5 pt-1">
+                        <label
+                          htmlFor="complaint-reason-product"
+                          className="block text-xs font-bold uppercase tracking-[0.1em] text-espresso"
+                        >
+                          Alasan Kendala Produk
+                        </label>
+                        <select
+                          id="complaint-reason-product"
+                          value={categoryReasons.produk}
+                          onChange={(e) =>
+                            setCategoryReasons((prev) => ({ ...prev, produk: e.target.value }))
+                          }
+                          className="w-full px-3.5 py-3 rounded-xl bg-white border border-atelier text-sm text-espresso focus:outline-none focus:border-clay cursor-pointer"
+                        >
+                          {catObj.reasons.map((r) => (
+                            <option key={r} value={r}>
+                              {r}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      key={catObj.id}
+                      className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl bg-canvas/70 border border-atelier/70 p-4 sm:p-5"
                     >
-                      Alasan Kendala
-                    </label>
-                    <select
-                      id="complaint-reason"
-                      value={reason}
-                      onChange={(e) => setReason(e.target.value)}
-                      className="w-full px-3.5 py-3 rounded-xl bg-canvas border border-atelier text-sm text-espresso focus:outline-none focus:border-clay cursor-pointer"
-                    >
-                      {activeCatObj.reasons.map((r) => (
-                        <option key={r} value={r}>
-                          {r}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor={`complaint-subject-${catObj.id}`}
+                          className="block text-xs font-bold uppercase tracking-[0.1em] text-espresso"
+                        >
+                          2. {catObj.subjectHeading} ({catObj.label})
+                        </label>
+                        <select
+                          id={`complaint-subject-${catObj.id}`}
+                          value={categorySubjects[catObj.id]}
+                          onChange={(e) =>
+                            setCategorySubjects((prev) => ({
+                              ...prev,
+                              [catObj.id]: e.target.value,
+                            }))
+                          }
+                          className="w-full px-3.5 py-3 rounded-xl bg-white border border-atelier text-sm text-espresso focus:outline-none focus:border-clay cursor-pointer"
+                        >
+                          {(catObj.subjectOptions || []).map((opt) => (
+                            <option key={opt} value={opt}>
+                              {opt}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor={`complaint-reason-${catObj.id}`}
+                          className="block text-xs font-bold uppercase tracking-[0.1em] text-espresso"
+                        >
+                          Alasan Kendala ({catObj.label})
+                        </label>
+                        <select
+                          id={`complaint-reason-${catObj.id}`}
+                          value={categoryReasons[catObj.id]}
+                          onChange={(e) =>
+                            setCategoryReasons((prev) => ({
+                              ...prev,
+                              [catObj.id]: e.target.value,
+                            }))
+                          }
+                          className="w-full px-3.5 py-3 rounded-xl bg-white border border-atelier text-sm text-espresso focus:outline-none focus:border-clay cursor-pointer"
+                        >
+                          {catObj.reasons.map((r) => (
+                            <option key={r} value={r}>
+                              {r}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  )
+                )
               )}
             </div>
 
@@ -621,33 +747,60 @@ export const ComplaintSection: React.FC<{
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <input
-                  type="text"
-                  required
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder="Nama Lengkap *"
-                  aria-label="Nama Lengkap Pelanggan"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-atelier text-sm text-espresso placeholder:text-taupe/65 focus:outline-none focus:border-clay"
-                />
-                <input
-                  type="text"
-                  required
-                  value={contactInfo}
-                  onChange={(e) => setContactInfo(e.target.value)}
-                  placeholder="No. WhatsApp / Email *"
-                  aria-label="Nomor WhatsApp atau Email Pelanggan"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-atelier text-sm text-espresso placeholder:text-taupe/65 focus:outline-none focus:border-clay"
-                />
-                <input
-                  type="text"
-                  value={orderRef}
-                  onChange={(e) => setOrderRef(e.target.value)}
-                  placeholder="No. Order Lynk.id (Opsional)"
-                  aria-label="Nomor Pesanan Lynk.id"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-atelier text-sm text-espresso placeholder:text-taupe/65 focus:outline-none focus:border-clay"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
+                <div>
+                  <input
+                    type="text"
+                    required
+                    value={customerName}
+                    onChange={(e) => handleCustomerNameChange(e.target.value)}
+                    placeholder="Nama Lengkap *"
+                    aria-label="Nama Lengkap Pelanggan"
+                    aria-invalid={Boolean(customerNameError)}
+                    className={`w-full px-3.5 py-2.5 rounded-xl bg-canvas border text-sm text-espresso placeholder:text-taupe/65 focus:outline-none ${
+                      customerNameError
+                        ? 'border-red-500 focus:border-red-600'
+                        : 'border-atelier focus:border-clay'
+                    }`}
+                  />
+                  {customerNameError && (
+                    <p className="mt-1 text-[11px] font-medium text-red-600">
+                      {customerNameError}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    required
+                    value={contactInfo}
+                    onChange={(e) => handleContactInfoChange(e.target.value)}
+                    placeholder="No. WhatsApp / HP *"
+                    aria-label="Nomor WhatsApp atau HP Pelanggan"
+                    aria-invalid={Boolean(contactInfoError)}
+                    className={`w-full px-3.5 py-2.5 rounded-xl bg-canvas border text-sm text-espresso placeholder:text-taupe/65 focus:outline-none ${
+                      contactInfoError
+                        ? 'border-red-500 focus:border-red-600'
+                        : 'border-atelier focus:border-clay'
+                    }`}
+                  />
+                  {contactInfoError && (
+                    <p className="mt-1 text-[11px] font-medium text-red-600">
+                      {contactInfoError}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <input
+                    type="text"
+                    value={orderRef}
+                    onChange={(e) => setOrderRef(e.target.value)}
+                    placeholder="No. Order Lynk.id (Opsional)"
+                    aria-label="Nomor Pesanan Lynk.id"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-atelier text-sm text-espresso placeholder:text-taupe/65 focus:outline-none focus:border-clay"
+                  />
+                </div>
               </div>
 
               <textarea
@@ -665,12 +818,12 @@ export const ComplaintSection: React.FC<{
               <div
                 className={`rounded-xl px-4 py-3 text-xs leading-relaxed border flex items-start gap-2.5 ${
                   feedback.isError
-                    ? 'bg-clay/10 border-clay/35 text-clay font-medium'
+                    ? 'bg-red-50 border-red-400 text-red-600 font-medium'
                     : 'bg-moss/10 border-moss/30 text-espresso'
                 }`}
               >
                 {feedback.isError ? (
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-clay" />
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600" />
                 ) : (
                   <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-moss" />
                 )}
@@ -691,58 +844,13 @@ export const ComplaintSection: React.FC<{
             </div>
           </form>
 
-          {/* Right 5 Cols: Studio Resolution Guarantee + Submitted Complaint Tickets */}
+          {/* Below Form: Submitted Complaint Tickets + Studio Resolution Guarantee (Full Width) */}
           <div
-            className="lg:col-span-5 space-y-6 reveal-el from-bottom"
+            className="w-full space-y-6 reveal-el from-bottom"
             style={{ '--reveal-delay': '100ms' } as React.CSSProperties}
           >
-            {/* Studio Resolution Guarantee Box */}
-            <div className="rounded-2xl bg-white border border-atelier p-6 space-y-4">
-              <div className="flex items-center gap-3">
-                <span className="w-9 h-9 rounded-full bg-linen border border-atelier text-clay flex items-center justify-center shrink-0">
-                  <ShieldCheck className="w-[18px] h-[18px]" strokeWidth={1.7} />
-                </span>
-                <div>
-                  <h3 className="font-serif text-xl text-espresso leading-tight">
-                    Jaminan Penyelesaian Studio
-                  </h3>
-                  <p className="text-xs text-taupe">Alur penanganan transparan seperti marketplace</p>
-                </div>
-              </div>
-
-              <div className="divide-y divide-atelier/70 text-xs">
-                <div className="py-2.5 flex items-start gap-3">
-                  <span className="font-serif text-base font-semibold text-clay tabular-nums">01</span>
-                  <div>
-                    <p className="font-semibold text-espresso">Pilih Produk / Layanan &amp; Detail</p>
-                    <p className="text-taupe leading-relaxed mt-0.5">
-                      Tentukan kategori kendala, pilih foto produk atau kanal layanan terkait, serta solusi yang diinginkan.
-                    </p>
-                  </div>
-                </div>
-                <div className="py-2.5 flex items-start gap-3">
-                  <span className="font-serif text-base font-semibold text-clay tabular-nums">02</span>
-                  <div>
-                    <p className="font-semibold text-espresso">Verifikasi Admin MEOWMORIES</p>
-                    <p className="text-taupe leading-relaxed mt-0.5">
-                      Tim memeriksa tautan Canva, elemen template, atau riwayat transaksi Lynk.id Anda.
-                    </p>
-                  </div>
-                </div>
-                <div className="pt-2.5 flex items-start gap-3">
-                  <span className="font-serif text-base font-semibold text-clay tabular-nums">03</span>
-                  <div>
-                    <p className="font-semibold text-espresso">Solusi Tuntas</p>
-                    <p className="text-taupe leading-relaxed mt-0.5">
-                      Pengiriman ulang link baru, perbaikan file gratis, atau pengembalian dana sesuai kesepakatan.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
             {/* Daftar Riwayat Komplain Pelanggan */}
-            <div className="rounded-2xl bg-white border border-atelier p-6 space-y-4">
+            <div className="w-full rounded-2xl bg-white border border-atelier p-6 sm:p-8 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-serif text-xl text-espresso">
                   Riwayat Pengajuan Komplain
@@ -758,7 +866,7 @@ export const ComplaintSection: React.FC<{
                     Belum ada tiket komplain diajukan
                   </p>
                   <p className="text-[11px] text-taupe leading-relaxed">
-                    Komplain yang Anda kirim akan tersimpan di sini beserta produk atau layanan terkait agar mudah diteruskan ke WhatsApp admin.
+                    Komplain yang Anda kirim akan tersimpan di sini beserta kategori dan produk atau layanan terkait agar mudah diteruskan ke WhatsApp admin.
                   </p>
                 </div>
               ) : (
@@ -771,7 +879,7 @@ export const ComplaintSection: React.FC<{
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-start gap-3 min-w-0">
                           {t.subjectImages && t.subjectImages.length > 0 ? (
-                            <div className="flex flex-wrap gap-1.5 max-w-[110px] shrink-0">
+                            <div className="flex flex-wrap gap-1.5 max-w-[140px] shrink-0">
                               {t.subjectImages.map((img, idx) => (
                                 <button
                                   key={`${t.id}-img-${idx}`}
@@ -823,7 +931,7 @@ export const ComplaintSection: React.FC<{
                               <span>{t.createdAt}</span>
                             </div>
                             <p className="text-xs font-semibold text-espresso mt-0.5 line-clamp-2">
-                              {t.subjectLabel}
+                              {t.categoryLabel}
                             </p>
                           </div>
                         </div>
@@ -837,10 +945,26 @@ export const ComplaintSection: React.FC<{
                         </span>
                       </div>
 
-                      <div className="text-[11px] text-taupe space-y-1">
-                        <p>
-                          <strong className="text-espresso">Kategori:</strong> {t.categoryLabel} — {t.reason}
-                        </p>
+                      <div className="text-[11px] text-taupe space-y-1.5">
+                        {t.categoryDetails && t.categoryDetails.length > 0 ? (
+                          <div className="space-y-1">
+                            {t.categoryDetails.map((d) => (
+                              <p key={`${t.id}-${d.id}`}>
+                                <strong className="text-espresso">{d.label}:</strong>{' '}
+                                {d.subjectLabel} — {d.reason}
+                              </p>
+                            ))}
+                          </div>
+                        ) : (
+                          <>
+                            <p>
+                              <strong className="text-espresso">Terkait:</strong> {t.subjectLabel}
+                            </p>
+                            <p>
+                              <strong className="text-espresso">Kategori:</strong> {t.categoryLabel} — {t.reason}
+                            </p>
+                          </>
+                        )}
                         <p>
                           <strong className="text-espresso">Solusi:</strong> {t.resolution}
                         </p>
@@ -887,6 +1011,51 @@ export const ComplaintSection: React.FC<{
                   ))}
                 </div>
               )}
+            </div>
+
+            {/* Studio Resolution Guarantee Box */}
+            <div className="w-full rounded-2xl bg-white border border-atelier p-6 sm:p-8 space-y-5">
+              <div className="flex items-center gap-3">
+                <span className="w-9 h-9 rounded-full bg-linen border border-atelier text-clay flex items-center justify-center shrink-0">
+                  <ShieldCheck className="w-[18px] h-[18px]" strokeWidth={1.7} />
+                </span>
+                <div>
+                  <h3 className="font-serif text-xl text-espresso leading-tight">
+                    Jaminan Penyelesaian Studio
+                  </h3>
+                  <p className="text-xs text-taupe">Alur penanganan transparan seperti marketplace</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-2 border-t border-atelier/70 text-xs">
+                <div className="flex items-start gap-3">
+                  <span className="font-serif text-lg font-semibold text-clay tabular-nums leading-none mt-0.5">01</span>
+                  <div>
+                    <p className="font-semibold text-espresso">Pilih Produk / Layanan &amp; Detail</p>
+                    <p className="text-taupe leading-relaxed mt-1">
+                      Tentukan satu atau lebih kategori kendala, pilih foto produk atau kanal layanan terkait, serta solusi yang diinginkan.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <span className="font-serif text-lg font-semibold text-clay tabular-nums leading-none mt-0.5">02</span>
+                  <div>
+                    <p className="font-semibold text-espresso">Verifikasi Admin MEOWMORIES</p>
+                    <p className="text-taupe leading-relaxed mt-1">
+                      Tim memeriksa tautan Canva, elemen template, atau riwayat transaksi Lynk.id Anda.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <span className="font-serif text-lg font-semibold text-clay tabular-nums leading-none mt-0.5">03</span>
+                  <div>
+                    <p className="font-semibold text-espresso">Solusi Tuntas</p>
+                    <p className="text-taupe leading-relaxed mt-1">
+                      Pengiriman ulang link baru, perbaikan file gratis, atau pengembalian dana sesuai kesepakatan.
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>

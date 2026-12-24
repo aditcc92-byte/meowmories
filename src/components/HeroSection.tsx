@@ -43,8 +43,11 @@ export const HeroSection: React.FC = () => {
             </p>
 
             <h1 className="font-serif text-[clamp(42px,5.4vw,72px)] font-normal leading-[1.04] tracking-[-0.02em] text-espresso">
-              Abadikan moment indahmu{' '}
-              <em className="italic text-clay">dalam bingkai photostrip</em>
+              Template Photostrip Canva,{' '}
+              <em className="italic text-clay">
+                edit di HP,
+                <br className="hidden sm:inline" /> siap cetak
+              </em>
             </h1>
 
             <p className="text-base sm:text-[17px] text-espresso/80 leading-[1.7] max-w-xl">

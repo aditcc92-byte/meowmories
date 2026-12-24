@@ -33,9 +33,31 @@ export const ContactFooterSection: React.FC<ContactFooterSectionProps> = ({
   onOpenBlogPage,
 }) => {
   const [name, setName] = useState('');
+  const [nameError, setNameError] = useState('');
   const [channel, setChannel] = useState('');
+  const [channelError, setChannelError] = useState('');
   const [message, setMessage] = useState('');
   const [feedback, setFeedback] = useState<{ text: string; isError: boolean } | null>(null);
+
+  const handleNameChange = (value: string) => {
+    if (/\d/.test(value)) {
+      setNameError('Nama hanya boleh berisi huruf dan simbol, tidak boleh angka.');
+      setName(value.replace(/\d/g, ''));
+      return;
+    }
+    setNameError('');
+    setName(value);
+  };
+
+  const handleChannelChange = (value: string) => {
+    if (/\D/.test(value)) {
+      setChannelError('Nomor WhatsApp / HP hanya boleh berisi angka.');
+      setChannel(value.replace(/\D/g, ''));
+      return;
+    }
+    setChannelError('');
+    setChannel(value);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,9 +65,38 @@ export const ContactFooterSection: React.FC<ContactFooterSectionProps> = ({
     const trimmedChannel = channel.trim();
     const trimmedMsg = message.trim();
 
-    if (!trimmedName || !trimmedChannel || !trimmedMsg) {
+    let hasFieldError = false;
+    if (!trimmedName) {
+      setNameError('Nama lengkap wajib diisi (hanya huruf dan simbol).');
+      hasFieldError = true;
+    } else if (/\d/.test(trimmedName)) {
+      setNameError('Nama hanya boleh berisi huruf dan simbol, tidak boleh angka.');
+      hasFieldError = true;
+    } else {
+      setNameError('');
+    }
+
+    if (!trimmedChannel) {
+      setChannelError('Nomor WhatsApp / HP wajib diisi (hanya angka).');
+      hasFieldError = true;
+    } else if (!/^\d+$/.test(trimmedChannel)) {
+      setChannelError('Nomor WhatsApp / HP hanya boleh berisi angka.');
+      hasFieldError = true;
+    } else {
+      setChannelError('');
+    }
+
+    if (hasFieldError) {
       setFeedback({
-        text: 'Mohon lengkapi nama, kontak (Email/WA), dan pesan terlebih dahulu.',
+        text: 'Mohon periksa kembali nama (huruf & simbol saja) dan nomor WhatsApp (angka saja).',
+        isError: true,
+      });
+      return;
+    }
+
+    if (!trimmedMsg) {
+      setFeedback({
+        text: 'Mohon lengkapi nama, kontak (No. WhatsApp), dan pesan terlebih dahulu.',
         isError: true,
       });
       return;
@@ -58,6 +109,8 @@ export const ContactFooterSection: React.FC<ContactFooterSectionProps> = ({
     setName('');
     setChannel('');
     setMessage('');
+    setNameError('');
+    setChannelError('');
     onShowToast('Pesan cepat berhasil dikirim!');
   };
 
@@ -143,10 +196,20 @@ export const ContactFooterSection: React.FC<ContactFooterSectionProps> = ({
                     type="text"
                     required
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => handleNameChange(e.target.value)}
                     placeholder="Contoh: Nadia Putri"
-                    className="w-full px-4 py-3 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-clay"
+                    aria-invalid={Boolean(nameError)}
+                    className={`w-full px-4 py-3 rounded-xl bg-white/[0.06] border text-sm text-white placeholder:text-white/40 focus:outline-none ${
+                      nameError
+                        ? 'border-red-400 focus:border-red-400'
+                        : 'border-white/15 focus:border-clay'
+                    }`}
                   />
+                  {nameError && (
+                    <p className="mt-1 text-[11px] font-medium text-red-400">
+                      {nameError}
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -154,17 +217,28 @@ export const ContactFooterSection: React.FC<ContactFooterSectionProps> = ({
                     htmlFor="contact-channel"
                     className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-white/60 mb-1.5"
                   >
-                    Email / Nomor WhatsApp
+                    Nomor WhatsApp / HP
                   </label>
                   <input
                     id="contact-channel"
-                    type="text"
+                    type="tel"
+                    inputMode="numeric"
                     required
                     value={channel}
-                    onChange={(e) => setChannel(e.target.value)}
-                    placeholder="Contoh: 0812-xxxx-xxxx"
-                    className="w-full px-4 py-3 rounded-xl bg-white/[0.06] border border-white/15 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-clay"
+                    onChange={(e) => handleChannelChange(e.target.value)}
+                    placeholder="Contoh: 0812xxxxxxxx"
+                    aria-invalid={Boolean(channelError)}
+                    className={`w-full px-4 py-3 rounded-xl bg-white/[0.06] border text-sm text-white placeholder:text-white/40 focus:outline-none ${
+                      channelError
+                        ? 'border-red-400 focus:border-red-400'
+                        : 'border-white/15 focus:border-clay'
+                    }`}
                   />
+                  {channelError && (
+                    <p className="mt-1 text-[11px] font-medium text-red-400">
+                      {channelError}
+                    </p>
+                  )}
                 </div>
 
                 <div>
@@ -190,7 +264,7 @@ export const ContactFooterSection: React.FC<ContactFooterSectionProps> = ({
                 <div
                   className={`rounded-xl px-4 py-3 text-xs leading-relaxed border ${
                     feedback.isError
-                      ? 'bg-clay/20 border-clay/50 text-white'
+                      ? 'bg-red-500/15 border-red-400 text-red-300'
                       : 'bg-white/10 border-white/25 text-white'
                   }`}
                 >
