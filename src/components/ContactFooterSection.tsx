@@ -286,7 +286,7 @@ export const ContactFooterSection: React.FC<ContactFooterSectionProps> = ({
                   onClick={() => onShowToast('Membuka WhatsApp...')}
                   className="text-center py-3.5 px-5 rounded-full border border-white/25 hover:bg-white hover:text-espresso hover:border-white active:bg-clay active:text-white active:border-clay text-white text-xs font-semibold uppercase tracking-[0.06em] transition-all duration-150 active:scale-[0.97] cursor-pointer"
                 >
-                  Chat WA
+                  Chat WA (Admin - Aditya)
                 </a>
               </div>
             </form>
@@ -379,7 +379,7 @@ export const SiteFooter: React.FC<{
               rel="noopener noreferrer"
               className="hover:text-clay transition-colors"
             >
-              WhatsApp: +628817609021
+              WhatsApp: +628817609021 (Admin - Aditya)
             </a>
           </li>
           <li>
@@ -389,7 +389,7 @@ export const SiteFooter: React.FC<{
               rel="noopener noreferrer"
               className="hover:text-clay transition-colors"
             >
-              Instagram: @meow_moriesss
+              Instagram: @meow_moriesss (Admin - Aditya)
             </a>
           </li>
           <li>
@@ -399,7 +399,7 @@ export const SiteFooter: React.FC<{
               rel="noopener noreferrer"
               className="hover:text-clay transition-colors"
             >
-              TikTok: @meowmorissss
+              TikTok: @meowmorissss (Admin - Aditya)
             </a>
           </li>
           <li>

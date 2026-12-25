@@ -979,7 +979,7 @@ export const ComplaintSection: React.FC<{
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-espresso hover:bg-clay active:bg-moss text-white text-[11px] font-semibold transition-all duration-150 active:scale-[0.97] cursor-pointer"
                           >
-                            Kirim ke WhatsApp Admin →
+                            Kirim ke WhatsApp (Admin - Aditya) →
                           </a>
                         ) : (
                           <span className="text-[11px] text-taupe italic">

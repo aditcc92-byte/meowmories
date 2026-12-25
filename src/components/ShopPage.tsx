@@ -3,7 +3,6 @@ import {
   CATEGORIES,
   LYNK_ID_URL,
   PRODUCTS,
-  STUDIO_IMAGES,
   WHATSAPP_NUMBER,
   formatRupiah,
   type NavSectionId,
@@ -25,6 +24,7 @@ interface ShopPageProps {
   onOpenBlogPage?: () => void;
   onOpenHelpPage?: () => void;
   onOpenContactPage?: () => void;
+  onShowToast?: (message: string) => void;
 }
 
 type SortOption = 'default' | 'price-asc' | 'price-desc' | 'name-asc';
@@ -58,12 +58,154 @@ export const ShopPage: React.FC<ShopPageProps> = ({
   onOpenBlogPage,
   onOpenHelpPage,
   onOpenContactPage,
+  onShowToast,
 }) => {
   const pageRef = useRef<HTMLDivElement | null>(null);
   const [bannerIndex, setBannerIndex] = useState(0);
   const [isBannerPaused, setIsBannerPaused] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>('default');
   const [reducedMotion] = useState<boolean>(() => prefersReducedMotion());
+
+  const [firstName, setFirstName] = useState('');
+  const [firstNameError, setFirstNameError] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [lastNameError, setLastNameError] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [phoneError, setPhoneError] = useState('');
+  const [message, setMessage] = useState('');
+  const [inquiryFeedback, setInquiryFeedback] = useState<{ text: string; isError: boolean } | null>(
+    null
+  );
+
+  const handleFirstNameChange = (value: string) => {
+    if (/\d/.test(value)) {
+      setFirstNameError('Nama depan hanya boleh berisi huruf dan simbol, tidak boleh angka.');
+      setFirstName(value.replace(/\d/g, ''));
+      return;
+    }
+    setFirstNameError('');
+    setFirstName(value);
+  };
+
+  const handleLastNameChange = (value: string) => {
+    if (/\d/.test(value)) {
+      setLastNameError('Nama belakang hanya boleh berisi huruf dan simbol, tidak boleh angka.');
+      setLastName(value.replace(/\d/g, ''));
+      return;
+    }
+    setLastNameError('');
+    setLastName(value);
+  };
+
+  const handlePhoneChange = (value: string) => {
+    if (/\D/.test(value)) {
+      setPhoneError('Nomor WhatsApp / HP hanya boleh berisi angka.');
+      setPhone(value.replace(/\D/g, ''));
+      return;
+    }
+    setPhoneError('');
+    setPhone(value);
+  };
+
+  const handleInquirySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const fName = firstName.trim();
+    const lName = lastName.trim();
+    const mail = email.trim();
+    const wa = phone.trim();
+    const msg = message.trim();
+
+    let hasFieldError = false;
+    if (!fName) {
+      setFirstNameError('Nama depan wajib diisi (hanya huruf dan simbol).');
+      hasFieldError = true;
+    } else if (/\d/.test(fName)) {
+      setFirstNameError('Nama depan hanya boleh berisi huruf dan simbol, tidak boleh angka.');
+      hasFieldError = true;
+    } else {
+      setFirstNameError('');
+    }
+
+    if (lName && /\d/.test(lName)) {
+      setLastNameError('Nama belakang hanya boleh berisi huruf dan simbol, tidak boleh angka.');
+      hasFieldError = true;
+    } else {
+      setLastNameError('');
+    }
+
+    if (wa && !/^\d+$/.test(wa)) {
+      setPhoneError('Nomor WhatsApp / HP hanya boleh berisi angka.');
+      hasFieldError = true;
+    } else {
+      setPhoneError('');
+    }
+
+    if (hasFieldError) {
+      setInquiryFeedback({
+        text: 'Mohon periksa kembali kolom nama (huruf & simbol saja) dan Nomor WhatsApp (angka saja).',
+        isError: true,
+      });
+      return;
+    }
+
+    if (!fName || (!mail && !wa) || !msg) {
+      setInquiryFeedback({
+        text: 'Mohon lengkapi nama depan, kontak (email atau nomor WhatsApp), dan pesan terlebih dahulu.',
+        isError: true,
+      });
+      return;
+    }
+
+    if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
+      setInquiryFeedback({
+        text: 'Format email kurang tepat. Periksa kembali alamat email kamu.',
+        isError: true,
+      });
+      return;
+    }
+
+    const fullName = [fName, lName].filter(Boolean).join(' ');
+    const contactChannel = wa || mail;
+
+    setInquiryFeedback({
+      text: `Terima kasih, ${fullName}! Pesan kamu sudah kami terima dan tim MEOWMORIES akan segera menghubungimu via ${contactChannel}.`,
+      isError: false,
+    });
+    setFirstName('');
+    setLastName('');
+    setEmail('');
+    setPhone('');
+    setMessage('');
+    setFirstNameError('');
+    setLastNameError('');
+    setPhoneError('');
+
+    if (onShowToast) {
+      onShowToast('Pesan berhasil dikirim ke MEOWMORIES!');
+    }
+  };
+
+  const buildInquiryWhatsAppHref = () => {
+    const fullName =
+      [firstName.trim(), lastName.trim()].filter(Boolean).join(' ') || 'Calon Pelanggan';
+    const mail = email.trim();
+    const wa = phone.trim();
+    const body =
+      message.trim() ||
+      'Halo Meowmories, saya ingin konsultasi seputar template atau custom photostrip.';
+
+    const lines = [
+      `Halo MEOWMORIES, saya ${fullName}.`,
+      mail ? `Email: ${mail}` : '',
+      wa ? `WhatsApp: ${wa}` : '',
+      `Pesan: ${body}`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines)}`;
+  };
 
   // Smooth crossfade banner background auto-rotation (2s interval)
   useEffect(() => {
@@ -499,61 +641,159 @@ export const ShopPage: React.FC<ShopPageProps> = ({
       {/* 3B. Video Tutorial Cara Mengedit Template Canva (Right Below Products) */}
       <ShopTutorialVideoSection />
 
-      {/* 4. Secondary Rounded Custom Promo Banner matching reference screenshot */}
-      <section className="py-8 sm:py-12">
-        <div className="max-w-[1280px] mx-auto px-5 sm:px-8">
-          <div className="rounded-[24px] border border-atelier bg-gradient-to-r from-linen via-linen to-sand/70 overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-center reveal-el from-bottom">
-            <div className="lg:col-span-7 p-8 sm:p-12 space-y-4">
-              <span className="inline-block px-3.5 py-1 rounded-full bg-white border border-atelier text-[11px] font-semibold tracking-[0.06em] text-clay">
-                Custom Acara Spesial
-              </span>
-              <h2 className="font-serif text-[clamp(30px,3.8vw,44px)] font-normal leading-[1.08] tracking-[-0.02em] text-espresso">
-                Ingin desain khusus <em className="italic text-clay">untuk acaramu?</em>
-              </h2>
-              <p className="text-sm text-taupe leading-[1.75] max-w-lg">
-                Kami siap merancang bingkai photostrip eksklusif dengan monogram pengantin, tema ulang tahun, maupun identitas acara kampusmu.
-              </p>
-              <div className="pt-2 flex flex-wrap items-center gap-3">
+      {/* 4. Custom Promo Heading + Full-Width Form */}
+      <section className="w-full bg-sand py-12 sm:py-16">
+        <div className="w-full max-w-[1280px] mx-auto px-5 sm:px-8 space-y-7 reveal-el from-bottom">
+          <div className="space-y-4">
+            <span className="inline-block px-3.5 py-1 rounded-full bg-white border border-atelier text-[11px] font-semibold tracking-[0.06em] text-clay">
+              Custom Acara Spesial
+            </span>
+            <h2 className="font-serif text-[clamp(30px,3.8vw,44px)] font-normal leading-[1.08] tracking-[-0.02em] text-espresso">
+              Ingin desain khusus <em className="italic text-clay">untuk acaramu?</em>
+            </h2>
+            <p className="text-sm text-taupe leading-[1.75] max-w-2xl">
+              Kami siap merancang bingkai photostrip eksklusif dengan monogram pengantin, tema ulang tahun, maupun identitas acara kampusmu.
+            </p>
+          </div>
+
+          <form
+            onSubmit={handleInquirySubmit}
+            noValidate
+            className="w-full space-y-4"
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="shop-page-firstname" className="sr-only">
+                  Nama Depan
+                </label>
+                <input
+                  id="shop-page-firstname"
+                  type="text"
+                  required
+                  value={firstName}
+                  onChange={(e) => handleFirstNameChange(e.target.value)}
+                  placeholder="Nama Depan"
+                  aria-invalid={Boolean(firstNameError)}
+                  className={`w-full px-4 py-3 rounded-xl bg-white border text-sm text-espresso placeholder:text-taupe/65 focus:outline-none ${
+                    firstNameError
+                      ? 'border-red-500 focus:border-red-600'
+                      : 'border-atelier focus:border-clay'
+                  }`}
+                />
+                  {firstNameError && (
+                    <p className="mt-1 text-[11px] font-medium text-red-600">{firstNameError}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label htmlFor="shop-page-lastname" className="sr-only">
+                    Nama Belakang
+                  </label>
+                  <input
+                    id="shop-page-lastname"
+                    type="text"
+                    value={lastName}
+                    onChange={(e) => handleLastNameChange(e.target.value)}
+                    placeholder="Nama Belakang"
+                    aria-invalid={Boolean(lastNameError)}
+                    className={`w-full px-4 py-3 rounded-xl bg-white border text-sm text-espresso placeholder:text-taupe/65 focus:outline-none ${
+                      lastNameError
+                        ? 'border-red-500 focus:border-red-600'
+                        : 'border-atelier focus:border-clay'
+                    }`}
+                  />
+                  {lastNameError && (
+                    <p className="mt-1 text-[11px] font-medium text-red-600">{lastNameError}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label htmlFor="shop-page-email" className="sr-only">
+                    Alamat Email
+                  </label>
+                  <input
+                    id="shop-page-email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Alamat Email"
+                    className="w-full px-4 py-3 rounded-xl bg-white border border-atelier text-sm text-espresso placeholder:text-taupe/65 focus:outline-none focus:border-clay"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="shop-page-phone" className="sr-only">
+                    Nomor WhatsApp
+                  </label>
+                  <input
+                    id="shop-page-phone"
+                    type="tel"
+                    inputMode="numeric"
+                    value={phone}
+                    onChange={(e) => handlePhoneChange(e.target.value)}
+                    placeholder="Nomor WhatsApp"
+                    aria-invalid={Boolean(phoneError)}
+                    className={`w-full px-4 py-3 rounded-xl bg-white border text-sm text-espresso placeholder:text-taupe/65 focus:outline-none ${
+                      phoneError
+                        ? 'border-red-500 focus:border-red-600'
+                        : 'border-atelier focus:border-clay'
+                    }`}
+                  />
+                  {phoneError && (
+                    <p className="mt-1 text-[11px] font-medium text-red-600">{phoneError}</p>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="shop-page-message" className="sr-only">
+                  Pesan Tambahan
+                </label>
+                <textarea
+                  id="shop-page-message"
+                  rows={5}
+                  required
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="Tulis pesan, pertanyaan, atau detail konsep custom acara kamu di sini..."
+                  className="w-full px-4 py-3 rounded-xl bg-white border border-atelier text-sm text-espresso placeholder:text-taupe/65 focus:outline-none focus:border-clay resize-none"
+                />
+              </div>
+
+              {inquiryFeedback && (
+                <div
+                  className={`rounded-xl px-4 py-3 text-xs leading-relaxed border ${
+                    inquiryFeedback.isError
+                      ? 'bg-red-50 border-red-400 text-red-600 font-medium'
+                      : 'bg-white border-atelier text-espresso'
+                  }`}
+                >
+                  {inquiryFeedback.text}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="submit"
+                  className="px-7 py-3.5 rounded-full bg-espresso hover:bg-clay active:bg-moss text-white text-xs font-semibold tracking-[0.04em] transition-all duration-150 active:scale-[0.97] whitespace-nowrap cursor-pointer"
+                >
+                  Kirim Pesan →
+                </button>
                 <a
-                  href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(
-                    'Halo Meowmories, saya ingin pesan template photostrip custom'
-                  )}`}
+                  href={buildInquiryWhatsAppHref()}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-clay hover:bg-espresso active:bg-moss text-white text-xs font-semibold tracking-[0.04em] transition-all duration-150 active:scale-[0.97] cursor-pointer"
+                  className="px-6 py-3.5 rounded-full border border-atelier bg-white hover:bg-espresso hover:text-white hover:border-espresso active:bg-clay active:text-white active:border-clay text-espresso text-xs font-semibold tracking-[0.04em] transition-all duration-150 active:scale-[0.97] whitespace-nowrap cursor-pointer"
                 >
-                  <span>Pesan Custom Sekarang</span>
-                  <span aria-hidden="true">→</span>
+                  Chat via WhatsApp (Admin - Aditya)
                 </a>
-                <button
-                  type="button"
-                  onClick={() => onNavigateHome('home')}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full border border-atelier bg-white hover:bg-espresso hover:text-white hover:border-espresso active:bg-clay active:text-white active:border-clay text-espresso text-xs font-semibold tracking-[0.04em] transition-all duration-150 active:scale-[0.97] cursor-pointer"
-                >
-                  Kembali ke Home
-                </button>
               </div>
-            </div>
-
-            <div className="lg:col-span-5 h-60 sm:h-72 lg:h-full relative overflow-hidden">
-              <img
-                src={STUDIO_IMAGES.customEvents}
-                alt="Template photostrip custom acara pernikahan dan ulang tahun"
-                loading="lazy"
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-cover"
-              />
-              <div
-                aria-hidden="true"
-                className="hidden lg:block pointer-events-none absolute inset-y-0 left-0 w-20 bg-gradient-to-r from-sand/70 to-transparent"
-              />
-            </div>
-          </div>
+            </form>
         </div>
       </section>
 
       {/* 5. 4-Column Trust Strip above Footer matching reference screenshot */}
-      <section className="border-t border-atelier bg-white py-8 sm:py-10 mt-6">
+      <section className="border-t border-atelier bg-white py-8 sm:py-10">
         <div className="max-w-[1280px] mx-auto px-5 sm:px-8 grid grid-cols-2 lg:grid-cols-4 gap-6 text-xs reveal-el from-bottom">
           <div className="flex items-start gap-3">
             <svg className="w-5 h-5 text-clay shrink-0 mt-0.5" fill="none" stroke="currentColor" strokeWidth="1.6" viewBox="0 0 24 24">

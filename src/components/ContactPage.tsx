@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Globe, Instagram, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import {
   INSTAGRAM_URL,
@@ -29,143 +29,6 @@ export const ContactPage: React.FC<ContactPageProps> = ({
   onSelectCategoryShop,
   onShowToast,
 }) => {
-  const [firstName, setFirstName] = useState('');
-  const [firstNameError, setFirstNameError] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [lastNameError, setLastNameError] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [phoneError, setPhoneError] = useState('');
-  const [message, setMessage] = useState('');
-  const [feedback, setFeedback] = useState<{ text: string; isError: boolean } | null>(null);
-
-  const handleFirstNameChange = (value: string) => {
-    if (/\d/.test(value)) {
-      setFirstNameError('Nama depan hanya boleh berisi huruf dan simbol, tidak boleh angka.');
-      setFirstName(value.replace(/\d/g, ''));
-      return;
-    }
-    setFirstNameError('');
-    setFirstName(value);
-  };
-
-  const handleLastNameChange = (value: string) => {
-    if (/\d/.test(value)) {
-      setLastNameError('Nama belakang hanya boleh berisi huruf dan simbol, tidak boleh angka.');
-      setLastName(value.replace(/\d/g, ''));
-      return;
-    }
-    setLastNameError('');
-    setLastName(value);
-  };
-
-  const handlePhoneChange = (value: string) => {
-    if (/\D/.test(value)) {
-      setPhoneError('Nomor WhatsApp / HP hanya boleh berisi angka.');
-      setPhone(value.replace(/\D/g, ''));
-      return;
-    }
-    setPhoneError('');
-    setPhone(value);
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const fName = firstName.trim();
-    const lName = lastName.trim();
-    const mail = email.trim();
-    const wa = phone.trim();
-    const msg = message.trim();
-
-    let hasFieldError = false;
-    if (!fName) {
-      setFirstNameError('Nama depan wajib diisi (hanya huruf dan simbol).');
-      hasFieldError = true;
-    } else if (/\d/.test(fName)) {
-      setFirstNameError('Nama depan hanya boleh berisi huruf dan simbol, tidak boleh angka.');
-      hasFieldError = true;
-    } else {
-      setFirstNameError('');
-    }
-
-    if (lName && /\d/.test(lName)) {
-      setLastNameError('Nama belakang hanya boleh berisi huruf dan simbol, tidak boleh angka.');
-      hasFieldError = true;
-    } else {
-      setLastNameError('');
-    }
-
-    if (wa && !/^\d+$/.test(wa)) {
-      setPhoneError('Nomor WhatsApp / HP hanya boleh berisi angka.');
-      hasFieldError = true;
-    } else {
-      setPhoneError('');
-    }
-
-    if (hasFieldError) {
-      setFeedback({
-        text: 'Mohon periksa kembali kolom nama (huruf & simbol saja) dan Nomor WhatsApp (angka saja).',
-        isError: true,
-      });
-      return;
-    }
-
-    if (!fName || (!mail && !wa) || !msg) {
-      setFeedback({
-        text: 'Mohon lengkapi nama depan, kontak (email atau nomor WhatsApp), dan pesan terlebih dahulu.',
-        isError: true,
-      });
-      return;
-    }
-
-    if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
-      setFeedback({
-        text: 'Format email kurang tepat. Periksa kembali alamat email kamu.',
-        isError: true,
-      });
-      return;
-    }
-
-    const fullName = [fName, lName].filter(Boolean).join(' ');
-    const contactChannel = wa || mail;
-
-    setFeedback({
-      text: `Terima kasih, ${fullName}! Pesan kamu sudah kami terima dan tim MEOWMORIES akan segera menghubungimu via ${contactChannel}.`,
-      isError: false,
-    });
-    setFirstName('');
-    setLastName('');
-    setEmail('');
-    setPhone('');
-    setMessage('');
-    setFirstNameError('');
-    setLastNameError('');
-    setPhoneError('');
-
-    if (onShowToast) {
-      onShowToast('Pesan berhasil dikirim ke MEOWMORIES!');
-    }
-  };
-
-  const buildWhatsAppHref = () => {
-    const fullName = [firstName.trim(), lastName.trim()].filter(Boolean).join(' ') || 'Calon Pelanggan';
-    const mail = email.trim();
-    const wa = phone.trim();
-    const body =
-      message.trim() || 'Halo Meowmories, saya ingin konsultasi seputar template atau custom photostrip.';
-
-    const lines = [
-      `Halo MEOWMORIES, saya ${fullName}.`,
-      mail ? `Email: ${mail}` : '',
-      wa ? `WhatsApp: ${wa}` : '',
-      `Pesan: ${body}`,
-    ]
-      .filter(Boolean)
-      .join('\n');
-
-    return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines)}`;
-  };
-
   return (
     <div className="min-h-screen bg-canvas text-espresso">
       {/* 1. Full-Bleed Contact Us Editorial Header Banner */}
@@ -201,274 +64,108 @@ export const ContactPage: React.FC<ContactPageProps> = ({
         </div>
       </section>
 
-      {/* 2. Two-Column Contact Info & Support Inquiry Form (matching Screenshot 1 layout) */}
+      {/* 2. Full-Width Contact Info (Bicara Dengan Kami) */}
       <section className="py-16 sm:py-24 bg-canvas">
         <div className="max-w-[1200px] mx-auto px-5 sm:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
-            {/* Left: Speak With Us + 2x2 Contact Details */}
-            <div className="lg:col-span-6 space-y-8 reveal-el from-bottom">
-              <div className="space-y-4">
-                <span className="inline-flex w-10 h-10 rounded-full bg-linen border border-atelier items-center justify-center text-clay">
-                  <MessageCircle className="w-5 h-5" strokeWidth={1.6} />
-                </span>
-                <h2 className="font-serif text-[clamp(32px,3.8vw,44px)] font-normal leading-[1.1] tracking-[-0.02em] text-espresso">
-                  Bicara Dengan <em className="italic text-clay">Kami.</em>
-                </h2>
-                <p className="text-sm sm:text-[15px] text-taupe leading-[1.8] max-w-md">
-                  Ada pertanyaan mengenai link template Canva, format cetak 2×6 &amp; 4R, atau ingin memesan bingkai custom untuk acara spesialmu? Hubungi tim studio kami langsung.
-                </p>
-              </div>
-
-              {/* 2x2 Structured Contact Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2">
-                <div className="flex items-start gap-3.5">
-                  <span className="w-10 h-10 rounded-full bg-linen border border-atelier text-espresso flex items-center justify-center shrink-0">
-                    <MapPin className="w-[18px] h-[18px] text-clay" strokeWidth={1.7} />
-                  </span>
-                  <div>
-                    <h3 className="font-serif text-lg font-medium text-espresso">Alamat Studio</h3>
-                    <p className="mt-1 text-xs sm:text-sm text-taupe leading-relaxed">
-                      Solo Baru, Sukoharjo,
-                      <br />
-                      Jawa Tengah, Indonesia
-                    </p>
-                  </div>
-                </div>
-
-                <a
-                  href={`https://wa.me/${WHATSAPP_NUMBER}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group flex items-start gap-3.5"
-                >
-                  <span className="w-10 h-10 rounded-full bg-linen border border-atelier text-espresso group-hover:bg-clay group-hover:text-white group-hover:border-clay flex items-center justify-center shrink-0 transition-colors">
-                    <Phone className="w-[18px] h-[18px] text-clay group-hover:text-white transition-colors" strokeWidth={1.7} />
-                  </span>
-                  <div>
-                    <h3 className="font-serif text-lg font-medium text-espresso group-hover:text-clay transition-colors">
-                      WhatsApp Studio
-                    </h3>
-                    <p className="mt-1 text-xs sm:text-sm text-taupe tabular-nums">
-                      +628817609021
-                    </p>
-                  </div>
-                </a>
-
-                <a
-                  href="mailto:imay12790@gmail.com"
-                  className="group flex items-start gap-3.5"
-                >
-                  <span className="w-10 h-10 rounded-full bg-linen border border-atelier text-espresso group-hover:bg-clay group-hover:text-white group-hover:border-clay flex items-center justify-center shrink-0 transition-colors">
-                    <Mail className="w-[18px] h-[18px] text-clay group-hover:text-white transition-colors" strokeWidth={1.7} />
-                  </span>
-                  <div>
-                    <h3 className="font-serif text-lg font-medium text-espresso group-hover:text-clay transition-colors">
-                      Email Kami
-                    </h3>
-                    <p className="mt-1 text-xs sm:text-sm text-taupe">
-                      imay12790@gmail.com
-                    </p>
-                  </div>
-                </a>
-
-                <a
-                  href={LYNK_ID_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group flex items-start gap-3.5"
-                >
-                  <span className="w-10 h-10 rounded-full bg-linen border border-atelier text-espresso group-hover:bg-clay group-hover:text-white group-hover:border-clay flex items-center justify-center shrink-0 transition-colors">
-                    <Globe className="w-[18px] h-[18px] text-clay group-hover:text-white transition-colors" strokeWidth={1.7} />
-                  </span>
-                  <div>
-                    <h3 className="font-serif text-lg font-medium text-espresso group-hover:text-clay transition-colors">
-                      Lynk.id
-                    </h3>
-                    <p className="mt-1 text-xs sm:text-sm text-taupe group-hover:text-clay transition-colors">
-                      @meowmories
-                    </p>
-                  </div>
-                </a>
-              </div>
-
-              {/* Subtle Studio Markers Strip */}
-              <div className="pt-6 border-t border-atelier flex flex-wrap items-center gap-x-8 gap-y-3 text-xs tracking-[0.14em] uppercase text-taupe/85 font-semibold">
-                <span>Canva Free Ready</span>
-                <span aria-hidden="true" className="text-atelier">·</span>
-                <span>2×6 Inch</span>
-                <span aria-hidden="true" className="text-atelier">·</span>
-                <span>4R Printable</span>
-              </div>
+          <div className="w-full space-y-8 reveal-el from-bottom">
+            <div className="space-y-4">
+              <span className="inline-flex w-10 h-10 rounded-full bg-linen border border-atelier items-center justify-center text-clay">
+                <MessageCircle className="w-5 h-5" strokeWidth={1.6} />
+              </span>
+              <h2 className="font-serif text-[clamp(32px,3.8vw,44px)] font-normal leading-[1.1] tracking-[-0.02em] text-espresso">
+                Bicara Dengan <em className="italic text-clay">Kami.</em>
+              </h2>
+              <p className="text-sm sm:text-[15px] text-taupe leading-[1.8] max-w-2xl">
+                Ada pertanyaan mengenai link template Canva, format cetak 2×6 &amp; 4R, atau ingin memesan bingkai custom untuk acara spesialmu? Hubungi tim studio kami langsung.
+              </p>
             </div>
 
-            {/* Right: Tinted Support Inquiry Panel */}
-            <div
-              className="lg:col-span-6 reveal-el from-bottom"
-              style={{ '--reveal-delay': '100ms' } as React.CSSProperties}
-            >
-              <form
-                onSubmit={handleSubmit}
-                noValidate
-                className="rounded-2xl bg-linen border border-atelier p-7 sm:p-10 space-y-6"
+            {/* Full-width 4-Column Structured Contact Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 pt-2">
+              <a
+                href="https://www.google.com/maps/place/Universitas+Sugeng+Hartono+(USH)/@-7.5988707,110.8115381,17z/data=!3m1!4b1!4m6!3m5!1s0x2e7a17917a011ce7:0x46ccabdfaa68d501!8m2!3d-7.5988707!4d110.814113!16s%2Fg%2F11sgs5k788?entry=ttu&g_ep=EgoyMDI2MTIxNi4wIKXMDSoASAFQAw%3D%3D"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex items-start gap-3.5"
               >
-                <div className="space-y-2">
-                  <span className="inline-flex w-10 h-10 rounded-full bg-white border border-atelier items-center justify-center text-clay">
-                    <Mail className="w-5 h-5" strokeWidth={1.6} />
-                  </span>
-                  <h2 className="font-serif text-[clamp(28px,3.2vw,38px)] font-normal leading-[1.12] tracking-[-0.02em] text-espresso">
-                    Layanan <em className="italic text-clay">Pesan Cepat.</em>
-                  </h2>
-                  <p className="text-xs sm:text-sm text-taupe leading-relaxed">
-                    Isi formulir di bawah ini untuk bantuan akses template, konsultasi desain khusus acara, maupun kerja sama.
+                <span className="w-10 h-10 rounded-full bg-linen border border-atelier text-espresso group-hover:bg-clay group-hover:text-white group-hover:border-clay flex items-center justify-center shrink-0 transition-colors">
+                  <MapPin className="w-[18px] h-[18px] text-clay group-hover:text-white transition-colors" strokeWidth={1.7} />
+                </span>
+                <div>
+                  <h3 className="font-serif text-lg font-medium text-espresso group-hover:text-clay transition-colors">
+                    Alamat Studio
+                  </h3>
+                  <p className="mt-1 text-xs sm:text-sm text-taupe leading-relaxed group-hover:text-clay transition-colors">
+                    Solo Baru, Sukoharjo,
+                    <br />
+                    Jawa Tengah, Indonesia
                   </p>
                 </div>
+              </a>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label
-                      htmlFor="contact-page-firstname"
-                      className="sr-only"
-                    >
-                      Nama Depan
-                    </label>
-                    <input
-                      id="contact-page-firstname"
-                      type="text"
-                      required
-                      value={firstName}
-                      onChange={(e) => handleFirstNameChange(e.target.value)}
-                      placeholder="Nama Depan"
-                      aria-invalid={Boolean(firstNameError)}
-                      className={`w-full px-4 py-3 rounded-xl bg-white/85 border text-sm text-espresso placeholder:text-taupe/65 focus:outline-none ${
-                        firstNameError
-                          ? 'border-red-500 focus:border-red-600'
-                          : 'border-atelier focus:border-clay'
-                      }`}
-                    />
-                    {firstNameError && (
-                      <p className="mt-1 text-[11px] font-medium text-red-600">
-                        {firstNameError}
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="contact-page-lastname"
-                      className="sr-only"
-                    >
-                      Nama Belakang
-                    </label>
-                    <input
-                      id="contact-page-lastname"
-                      type="text"
-                      value={lastName}
-                      onChange={(e) => handleLastNameChange(e.target.value)}
-                      placeholder="Nama Belakang"
-                      aria-invalid={Boolean(lastNameError)}
-                      className={`w-full px-4 py-3 rounded-xl bg-white/85 border text-sm text-espresso placeholder:text-taupe/65 focus:outline-none ${
-                        lastNameError
-                          ? 'border-red-500 focus:border-red-600'
-                          : 'border-atelier focus:border-clay'
-                      }`}
-                    />
-                    {lastNameError && (
-                      <p className="mt-1 text-[11px] font-medium text-red-600">
-                        {lastNameError}
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="contact-page-email"
-                      className="sr-only"
-                    >
-                      Alamat Email
-                    </label>
-                    <input
-                      id="contact-page-email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="Alamat Email"
-                      className="w-full px-4 py-3 rounded-xl bg-white/85 border border-atelier text-sm text-espresso placeholder:text-taupe/65 focus:outline-none focus:border-clay"
-                    />
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="contact-page-phone"
-                      className="sr-only"
-                    >
-                      Nomor WhatsApp
-                    </label>
-                    <input
-                      id="contact-page-phone"
-                      type="tel"
-                      inputMode="numeric"
-                      value={phone}
-                      onChange={(e) => handlePhoneChange(e.target.value)}
-                      placeholder="Nomor WhatsApp"
-                      aria-invalid={Boolean(phoneError)}
-                      className={`w-full px-4 py-3 rounded-xl bg-white/85 border text-sm text-espresso placeholder:text-taupe/65 focus:outline-none ${
-                        phoneError
-                          ? 'border-red-500 focus:border-red-600'
-                          : 'border-atelier focus:border-clay'
-                      }`}
-                    />
-                    {phoneError && (
-                      <p className="mt-1 text-[11px] font-medium text-red-600">
-                        {phoneError}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
+              <a
+                href={`https://wa.me/${WHATSAPP_NUMBER}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex items-start gap-3.5"
+              >
+                <span className="w-10 h-10 rounded-full bg-linen border border-atelier text-espresso group-hover:bg-clay group-hover:text-white group-hover:border-clay flex items-center justify-center shrink-0 transition-colors">
+                  <Phone className="w-[18px] h-[18px] text-clay group-hover:text-white transition-colors" strokeWidth={1.7} />
+                </span>
                 <div>
-                  <label htmlFor="contact-page-message" className="sr-only">
-                    Pesan Tambahan
-                  </label>
-                  <textarea
-                    id="contact-page-message"
-                    rows={5}
-                    required
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    placeholder="Tulis pesan, pertanyaan, atau detail konsep custom acara kamu di sini..."
-                    className="w-full px-4 py-3 rounded-xl bg-white/85 border border-atelier text-sm text-espresso placeholder:text-taupe/65 focus:outline-none focus:border-clay resize-none"
-                  />
+                  <h3 className="font-serif text-lg font-medium text-espresso group-hover:text-clay transition-colors">
+                    WhatsApp Studio
+                  </h3>
+                  <p className="mt-1 text-xs sm:text-sm text-taupe tabular-nums">
+                    +628817609021 (Admin - Aditya)
+                  </p>
                 </div>
+              </a>
 
-                {feedback && (
-                  <div
-                    className={`rounded-xl px-4 py-3 text-xs leading-relaxed border ${
-                      feedback.isError
-                        ? 'bg-red-50 border-red-400 text-red-600 font-medium'
-                        : 'bg-white border-atelier text-espresso'
-                    }`}
-                  >
-                    {feedback.text}
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="submit"
-                    className="px-7 py-3.5 rounded-full bg-espresso hover:bg-clay active:bg-moss text-white text-xs font-semibold tracking-[0.04em] transition-all duration-150 active:scale-[0.97] whitespace-nowrap cursor-pointer"
-                  >
-                    Kirim Pesan →
-                  </button>
-                  <a
-                    href={buildWhatsAppHref()}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-6 py-3.5 rounded-full border border-atelier bg-white hover:bg-espresso hover:text-white hover:border-espresso active:bg-clay active:text-white active:border-clay text-espresso text-xs font-semibold tracking-[0.04em] transition-all duration-150 active:scale-[0.97] whitespace-nowrap cursor-pointer"
-                  >
-                    Chat via WhatsApp
-                  </a>
+              <a
+                href="mailto:imay12790@gmail.com"
+                className="group flex items-start gap-3.5"
+              >
+                <span className="w-10 h-10 rounded-full bg-linen border border-atelier text-espresso group-hover:bg-clay group-hover:text-white group-hover:border-clay flex items-center justify-center shrink-0 transition-colors">
+                  <Mail className="w-[18px] h-[18px] text-clay group-hover:text-white transition-colors" strokeWidth={1.7} />
+                </span>
+                <div>
+                  <h3 className="font-serif text-lg font-medium text-espresso group-hover:text-clay transition-colors">
+                    Email Kami
+                  </h3>
+                  <p className="mt-1 text-xs sm:text-sm text-taupe">
+                    imay12790@gmail.com
+                  </p>
                 </div>
-              </form>
+              </a>
+
+              <a
+                href={LYNK_ID_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex items-start gap-3.5"
+              >
+                <span className="w-10 h-10 rounded-full bg-linen border border-atelier text-espresso group-hover:bg-clay group-hover:text-white group-hover:border-clay flex items-center justify-center shrink-0 transition-colors">
+                  <Globe className="w-[18px] h-[18px] text-clay group-hover:text-white transition-colors" strokeWidth={1.7} />
+                </span>
+                <div>
+                  <h3 className="font-serif text-lg font-medium text-espresso group-hover:text-clay transition-colors">
+                    Lynk.id
+                  </h3>
+                  <p className="mt-1 text-xs sm:text-sm text-taupe group-hover:text-clay transition-colors">
+                    @meowmories
+                  </p>
+                </div>
+              </a>
+            </div>
+
+            {/* Subtle Studio Markers Strip */}
+            <div className="pt-6 border-t border-atelier flex flex-wrap items-center gap-x-8 gap-y-3 text-xs tracking-[0.14em] uppercase text-taupe/85 font-semibold">
+              <span>Canva Free Ready</span>
+              <span aria-hidden="true" className="text-atelier">·</span>
+              <span>2×6 Inch</span>
+              <span aria-hidden="true" className="text-atelier">·</span>
+              <span>4R Printable</span>
             </div>
           </div>
         </div>
@@ -503,7 +200,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
               className="reveal-el from-bottom rounded-2xl bg-white border border-atelier p-6 sm:p-8 shadow-sm flex flex-col gap-6"
               style={{ '--reveal-delay': '60ms' } as React.CSSProperties}
             >
-              <div className="flex items-start justify-between gap-4">
+              <div className="flex flex-col items-start gap-4">
                 <div className="flex items-center gap-3.5">
                   <span className="w-10 h-10 rounded-full bg-espresso text-white flex items-center justify-center shrink-0">
                     <Instagram className="w-4 h-4" strokeWidth={1.8} />
@@ -524,7 +221,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                   rel="noopener noreferrer"
                   className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-espresso hover:bg-clay active:bg-moss text-white text-xs font-semibold tracking-[0.04em] transition-all duration-150 active:scale-[0.97] whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <span>Kunjungi</span>
+                  <span>Kunjungi (Admin - Aditya)</span>
                   <span aria-hidden="true">→</span>
                 </a>
               </div>
@@ -557,7 +254,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
               className="reveal-el from-bottom rounded-2xl bg-white border border-atelier p-6 sm:p-8 shadow-sm flex flex-col gap-6"
               style={{ '--reveal-delay': '120ms' } as React.CSSProperties}
             >
-              <div className="flex items-start justify-between gap-4">
+              <div className="flex flex-col items-start gap-4">
                 <div className="flex items-center gap-3.5">
                   <span className="w-10 h-10 rounded-full bg-espresso text-white flex items-center justify-center shrink-0">
                     <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -580,7 +277,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                   rel="noopener noreferrer"
                   className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-espresso hover:bg-clay active:bg-moss text-white text-xs font-semibold tracking-[0.04em] transition-all duration-150 active:scale-[0.97] whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <span>Kunjungi</span>
+                  <span>Kunjungi (Admin - Aditya)</span>
                   <span aria-hidden="true">→</span>
                 </a>
               </div>

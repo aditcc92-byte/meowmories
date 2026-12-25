@@ -247,6 +247,7 @@ export default function App() {
 
   // Bidirectional IntersectionObserver so .reveal-el sections animate smoothly into view
   useEffect(() => {
+    if (currentPage === 'shop') return;
     const targets = Array.from(document.querySelectorAll<HTMLElement>('.reveal-el'));
     if (targets.length === 0) return;
 
@@ -258,20 +259,30 @@ export default function App() {
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
+          const el = entry.target;
           if (entry.isIntersecting) {
-            entry.target.classList.add('is-visible');
+            el.classList.add('is-visible');
+          } else {
+            el.classList.remove('is-visible');
+            if (entry.boundingClientRect.top < 0) {
+              el.classList.remove('from-bottom');
+              el.classList.add('from-top');
+            } else {
+              el.classList.remove('from-top');
+              el.classList.add('from-bottom');
+            }
           }
         });
       },
       {
-        rootMargin: '0px 0px -40px 0px',
-        threshold: 0.08,
+        rootMargin: '0px 0px 0px 0px',
+        threshold: 0.04,
       }
     );
 
     targets.forEach((el) => {
       const rect = el.getBoundingClientRect();
-      if (rect.top < window.innerHeight * 0.96 && rect.bottom > 0) {
+      if (rect.top < window.innerHeight && rect.bottom > 0) {
         el.classList.add('is-visible');
       }
       observer.observe(el);
@@ -343,6 +354,7 @@ export default function App() {
             onOpenBlogPage={handleOpenBlogPage}
             onOpenHelpPage={handleOpenHelpPage}
             onOpenContactPage={handleOpenContactPage}
+            onShowToast={showToast}
           />
         )}
 
