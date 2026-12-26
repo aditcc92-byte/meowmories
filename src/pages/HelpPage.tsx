@@ -2,12 +2,11 @@ import React, { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import {
   FAQS,
-  STUDIO_IMAGES,
   WHATSAPP_NUMBER,
   type NavSectionId,
   type ProductCategory,
 } from '../data/meowmoriesData';
-import { SiteFooter } from './ContactFooterSection';
+import { SiteFooter } from '../components/ContactFooterSection';
 
 interface HelpPageProps {
   onNavigateHome: (section?: NavSectionId) => void;
@@ -59,8 +58,8 @@ export const HelpPage: React.FC<HelpPageProps> = ({
       {/* 1. Full-Bleed Editorial Help Header Banner */}
       <section className="relative w-full overflow-hidden bg-linen border-b border-atelier min-h-[340px] sm:min-h-[400px] flex items-center justify-center">
         <img
-          src={STUDIO_IMAGES.helpHeader}
-          alt="Meja linen studio MEOWMORIES dengan cetakan photostrip dan teh hangat"
+          src="/src/assets/images/help_banner_filled_1798203338233.jpg"
+          alt="Latar beludru merah crimson dengan amplop pita pink, polaroid dan film strip berisi foto kenangan, serta bunga daisy"
           referrerPolicy="no-referrer"
           className="absolute inset-0 w-full h-full object-cover object-bottom"
         />

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FAQS, STUDIO_IMAGES, TESTIMONIALS } from '../data/meowmoriesData';
+import { FAQS, TESTIMONIALS } from '../data/meowmoriesData';
 import { scrollToSection } from '../utils/interactions';
 
 const STEPS = [
@@ -7,17 +7,17 @@ const STEPS = [
     number: '01',
     title: 'Klik Link Template Canva',
     tip: 'Tersedia selamanya di akun Canva Free kamu.',
-    image: STUDIO_IMAGES.canvaDesk,
-    alt: 'Membuka template Canva di laptop dan smartphone',
+    image: '/assets/aistudio/1798284990989.jpg_39a1bf58.jpeg',
+    alt: 'Membuka tautan template Canva MEOWMORIES dari WhatsApp atau Email di smartphone dan laptop',
     description:
-      'Setelah checkout via Lynk.id atau WhatsApp, kamu langsung menerima tautan template Canva berakses seumur hidup untuk dibuka di aplikasi HP maupun browser laptop.',
+      'Setelah checkout via Lynk.id atau WhatsApp, kamu langsung menerima tautan template Canva yang dikirim lewat email atau WhatsApp dengan akses seumur hidup untuk dibuka di aplikasi HP maupun browser laptop.',
   },
   {
     number: '02',
     title: 'Drag & Drop Foto Favorit',
     tip: 'Otomatis rapi di dalam 3–4 frame presisi.',
-    image: STUDIO_IMAGES.hero,
-    alt: 'Menyusun foto ke dalam frame photostrip',
+    image: '/assets/aistudio/1798285185660.jpg_aa832b7d.jpeg',
+    alt: 'Menyeret dan menyusun foto favorit ke dalam frame photostrip di Canva',
     description:
       'Unggah foto dari galeri lalu seret langsung ke dalam kotak frame yang tersedia. Kamu bebas mengganti teks tanggal, nama acara, atau menyesuaikan warna latar.',
   },
@@ -25,8 +25,8 @@ const STEPS = [
     number: '03',
     title: 'Download & Cetak 2×6 / 4R',
     tip: 'Resolusi 300 DPI tanpa watermark Canva.',
-    image: STUDIO_IMAGES.printCutter,
-    alt: 'Mencetak hasil photostrip ukuran 2x6 dan 4R',
+    image: '/assets/aistudio/1798285280056.jpg_decb5342.jpeg',
+    alt: 'Mencetak hasil photostrip ukuran 2x6 dan lembar 4R siap potong dengan printer',
     description:
       'Simpan sebagai PNG atau PDF Print beresolusi tinggi tanpa watermark. Setiap paket sudah dilengkapi lembar 4R (isi 2 strip) lengkap dengan garis bantu potong tipis.',
   },
@@ -68,7 +68,7 @@ export const HelpSection: React.FC<HelpSectionProps> = ({ onOpenHelpPage }) => {
                       key={step.number}
                       type="button"
                       onClick={() => setActiveStep(idx)}
-                      className={`w-full py-5 px-4 -mx-4 rounded-xl text-left transition-colors flex items-start gap-4 ${
+                      className={`w-full py-5 px-4 -mx-4 rounded-xl text-left transition-colors flex items-start gap-4 cursor-pointer ${
                         isActive ? 'bg-white shadow-sm' : 'hover:bg-white/60'
                       }`}
                     >
@@ -112,7 +112,7 @@ export const HelpSection: React.FC<HelpSectionProps> = ({ onOpenHelpPage }) => {
                     src={currentStep.image}
                     alt={currentStep.alt}
                     referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover transition-all duration-500"
+                    className="w-full h-full object-cover object-center transition-all duration-500"
                   />
                 </div>
                 <div className="p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-atelier">
@@ -129,7 +129,7 @@ export const HelpSection: React.FC<HelpSectionProps> = ({ onOpenHelpPage }) => {
                         type="button"
                         aria-label={`Pilih langkah ${s.number}`}
                         onClick={() => setActiveStep(idx)}
-                        className={`h-2 rounded-full transition-all ${
+                        className={`h-2 rounded-full transition-all cursor-pointer ${
                           idx === activeStep ? 'w-6 bg-clay' : 'w-2 bg-sand hover:bg-taupe'
                         }`}
                       />

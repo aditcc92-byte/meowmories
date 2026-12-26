@@ -1,5 +1,5 @@
 import React from 'react';
-import { STUDIO_IMAGES, WHATSAPP_NUMBER } from '../data/meowmoriesData';
+import { WHATSAPP_NUMBER } from '../data/meowmoriesData';
 import { scrollToSection } from '../utils/interactions';
 
 export const HeroSection: React.FC = () => {
@@ -12,8 +12,8 @@ export const HeroSection: React.FC = () => {
       >
         {/* Full-Bleed Background Photo */}
         <img
-          src={STUDIO_IMAGES.hero}
-          alt="Koleksi photostrip cetak dan kamera analog studio MEOWMORIES"
+          src="/assets/aistudio/1798283511550.jpg_3727371b.jpeg"
+          alt="Koleksi photostrip MEOWMORIES"
           referrerPolicy="no-referrer"
           className="absolute inset-0 w-full h-full object-cover object-center"
         />

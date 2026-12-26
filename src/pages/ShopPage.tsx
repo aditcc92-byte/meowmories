@@ -10,9 +10,9 @@ import {
   type ProductCategory,
 } from '../data/meowmoriesData';
 import { prefersReducedMotion } from '../utils/interactions';
-import { SiteFooter } from './ContactFooterSection';
-import { ProductThumbnail } from './ShopSection';
-import { ShopTutorialVideoSection } from './ShopTutorialVideoSection';
+import { SiteFooter } from '../components/ContactFooterSection';
+import { ProductThumbnail } from '../components/ShopSection';
+import { ShopTutorialVideoSection } from '../components/ShopTutorialVideoSection';
 
 interface ShopPageProps {
   activeCategory: ProductCategory;
@@ -31,20 +31,16 @@ type SortOption = 'default' | 'price-asc' | 'price-desc' | 'name-asc';
 
 const SHOP_BANNER_PHOTOS = [
   {
-    src: '/src/assets/images/shop_banner_journal_1795529975190.jpg',
-    alt: 'Koleksi photostrip MEOWMORIES tertata rapi di buku jurnal studio',
+    src: '/assets/aistudio/1798252831786.jpg_05b7d1ca.jpeg',
+    alt: 'Banner MEOWMORIES — Semua momen, satu strip',
   },
   {
-    src: '/src/assets/images/shop_banner_friends_1795529976525.jpg',
-    alt: 'Sahabat tersenyum melihat hasil cetak photostrip di studio',
+    src: '/assets/aistudio/wow-2.jpg_193e05a1.jpeg',
+    alt: 'Banner MEOWMORIES — Pilih seri kampus impianmu (UI, Unair, UGM, UNS, Undip, dan UNY)',
   },
   {
-    src: '/src/assets/images/shop_banner_scrapbook_1795529977160.jpg',
-    alt: 'Photostrip 2x6 inch terjepit klip kuningan bersama secangkir kopi',
-  },
-  {
-    src: '/src/assets/images/shop_banner_display_1795529977921.jpg',
-    alt: 'Tiga strip photobooth dipajang rapi di atas dudukan kayu walnut',
+    src: '/assets/aistudio/Gemini_Generated_Image_bd94c903f7f01118_82283855.jpeg',
+    alt: 'Banner MEOWMORIES — Lagu favoritmu, jadi photostrip',
   },
 ];
 

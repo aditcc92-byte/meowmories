@@ -14,11 +14,11 @@ import { ShopSection } from './components/ShopSection';
 import { PhotoboothVideoSection } from './components/PhotoboothVideoSection';
 import { HelpSection } from './components/HelpSection';
 import { SiteFooter } from './components/ContactFooterSection';
-import { ShopPage } from './components/ShopPage';
-import { BlogPage } from './components/BlogPage';
-import { ArticlePage } from './components/ArticlePage';
-import { HelpPage } from './components/HelpPage';
-import { ContactPage } from './components/ContactPage';
+import { ShopPage } from './pages/ShopPage';
+import { BlogPage } from './pages/BlogPage';
+import { ArticlePage } from './pages/ArticlePage';
+import { HelpPage } from './pages/HelpPage';
+import { ContactPage } from './pages/ContactPage';
 import {
   ArticleModal,
   BackToTopButton,

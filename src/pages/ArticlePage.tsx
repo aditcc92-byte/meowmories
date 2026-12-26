@@ -1,6 +1,6 @@
 import React from 'react';
 import { ARTICLES, type Article, type NavSectionId, type ProductCategory } from '../data/meowmoriesData';
-import { SiteFooter } from './ContactFooterSection';
+import { SiteFooter } from '../components/ContactFooterSection';
 
 interface ArticlePageProps {
   article: Article;

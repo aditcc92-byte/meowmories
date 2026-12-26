@@ -1,6 +1,6 @@
 import React from 'react';
 import { ARTICLES, type Article, type NavSectionId, type ProductCategory } from '../data/meowmoriesData';
-import { SiteFooter } from './ContactFooterSection';
+import { SiteFooter } from '../components/ContactFooterSection';
 
 interface BlogPageProps {
   onOpenArticle: (article: Article) => void;
@@ -24,8 +24,8 @@ export const BlogPage: React.FC<BlogPageProps> = ({
       {/* Header Section with Exclusive Background Photograph */}
       <section className="relative w-full overflow-hidden bg-linen border-b border-atelier min-h-[440px] sm:min-h-[500px] flex items-center">
         <img
-          src="/src/assets/images/blog_header_atelier_1795531112585.jpg"
-          alt="Meja editorial jurnal MEOWMORIES dengan photostrip, kacamata, dan kopi hangat"
+          src="/src/assets/images/blog_banner_crimson_1798202930898.jpg"
+          alt="Buku jurnal scrapbook terbuka dengan photostrip, bunga kering, dan pena emas di atas latar merah crimson"
           referrerPolicy="no-referrer"
           className="absolute inset-0 w-full h-full object-cover object-center"
         />

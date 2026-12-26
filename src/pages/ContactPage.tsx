@@ -9,8 +9,8 @@ import {
   type NavSectionId,
   type ProductCategory,
 } from '../data/meowmoriesData';
-import { SiteFooter } from './ContactFooterSection';
-import { ComplaintSection } from './ComplaintSection';
+import { SiteFooter } from '../components/ContactFooterSection';
+import { ComplaintSection } from '../components/ComplaintSection';
 
 interface ContactPageProps {
   onNavigateHome: (section?: NavSectionId) => void;
@@ -34,8 +34,8 @@ export const ContactPage: React.FC<ContactPageProps> = ({
       {/* 1. Full-Bleed Contact Us Editorial Header Banner */}
       <section className="relative w-full overflow-hidden bg-espresso border-b border-atelier min-h-[440px] sm:min-h-[500px] flex items-center">
         <img
-          src={STUDIO_IMAGES.contactHeader}
-          alt="Meja studio stationery MEOWMORIES dengan pena kuningan, amplop linen, dan photostrip"
+          src="/src/assets/images/contact_banner_crimson_1798202932574.jpg"
+          alt="Amplop linen berpita pink, photostrip, dan pena kuningan di atas beludru merah burgundy"
           referrerPolicy="no-referrer"
           className="absolute inset-0 w-full h-full object-cover object-center"
         />
