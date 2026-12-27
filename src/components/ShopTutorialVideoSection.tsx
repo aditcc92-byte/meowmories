@@ -2,10 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Pause, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { prefersReducedMotion } from '../utils/interactions';
 
-const TUTORIAL_VIDEO_SRC = '/assets/aistudio/Tutorial_Meowmories_16x9_domain_baru_499ed725.mp4';
+const TUTORIAL_VIDEO_SRC = '/assets/aistudio/Tutorial_Meowmories_16x9_final_eb33971c.mp4';
 
 const formatDuration = (seconds: number): string => {
-  if (!Number.isFinite(seconds) || seconds <= 0) return '01:07';
+  if (!Number.isFinite(seconds) || seconds <= 0) return '01:11';
   const total = Math.round(seconds);
   const mins = Math.floor(total / 60);
   const secs = total % 60;
@@ -17,7 +17,7 @@ export const ShopTutorialVideoSection: React.FC = () => {
   const [isPlaying, setIsPlaying] = useState<boolean>(() => !prefersReducedMotion());
   const [isMuted, setIsMuted] = useState<boolean>(true);
   const [progressPct, setProgressPct] = useState<number>(0);
-  const [durationLabel, setDurationLabel] = useState<string>('01:07');
+  const [durationLabel, setDurationLabel] = useState<string>('01:11');
 
   useEffect(() => {
     const video = videoRef.current;
@@ -39,7 +39,7 @@ export const ShopTutorialVideoSection: React.FC = () => {
   const handleTimeUpdate = () => {
     const video = videoRef.current;
     if (!video) return;
-    const dur = video.duration || 67;
+    const dur = video.duration || 71;
     setProgressPct(Math.min(100, (video.currentTime / dur) * 100));
   };
 
