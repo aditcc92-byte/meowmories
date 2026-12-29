@@ -23,7 +23,8 @@ Website katalog dan studio template Canva photostrip **MEOWMORIES** (`meowmories
 │   ├── ArticlePage.tsx
 │   ├── HelpPage.tsx
 │   └── ContactPage.tsx
-├── package/                    # Kumpulan file JSON & konfigurasi proyek
+├── package/                    # Kumpulan file JSON, TS, & konfigurasi proyek
+│   ├── .env.example
 │   ├── package.json
 │   ├── tsconfig.json
 │   ├── vite.config.ts
