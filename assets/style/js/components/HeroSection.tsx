@@ -39,7 +39,7 @@ export const HeroSection: React.FC = () => {
         <div className="relative z-20 w-full max-w-[1280px] mx-auto px-5 sm:px-8 py-14 sm:py-20 reveal-el from-bottom">
           <div className="max-w-2xl space-y-5">
             <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-clay">
-              MEOWMORIES STUDIO · CANVA PHOTOSTRIP
+              MEOWMORIES · CANVA PHOTOSTRIP
             </p>
 
             <h1 className="font-serif text-[clamp(42px,5.4vw,72px)] font-normal leading-[1.04] tracking-[-0.02em] text-espresso">
@@ -88,7 +88,7 @@ export const HeroSection: React.FC = () => {
       </section>
 
       {/* Clean Editorial Feature Strip */}
-      <section aria-label="Keunggulan Studio" className="bg-linen border-y border-atelier py-4">
+      <section aria-label="Keunggulan Kami" className="bg-linen border-y border-atelier py-4">
         <div className="max-w-[1280px] mx-auto px-5 sm:px-8 flex flex-wrap items-center justify-center md:justify-between gap-x-8 gap-y-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-taupe">
           <span className="text-espresso">100% Canva Free</span>
           <span className="hidden sm:inline text-clay">/</span>

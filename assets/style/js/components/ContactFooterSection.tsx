@@ -369,7 +369,7 @@ export const SiteFooter: React.FC<{
 
       <div className="md:col-span-3">
         <h3 className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/50 mb-4">
-          Kontak Studio
+          Kontak Kami
         </h3>
         <ul className="space-y-2.5 text-white/80">
           <li>

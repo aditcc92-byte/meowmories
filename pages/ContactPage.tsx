@@ -76,7 +76,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                 Bicara Dengan <em className="italic text-clay">Kami.</em>
               </h2>
               <p className="text-sm sm:text-[15px] text-taupe leading-[1.8] max-w-2xl">
-                Ada pertanyaan mengenai link template Canva, format cetak 2×6 &amp; 4R, atau ingin memesan bingkai custom untuk acara spesialmu? Hubungi tim studio kami langsung.
+                Ada pertanyaan mengenai link template Canva, format cetak 2×6 &amp; 4R, atau ingin memesan bingkai custom untuk acara spesialmu? Hubungi tim kami langsung.
               </p>
             </div>
 
@@ -93,7 +93,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                 </span>
                 <div>
                   <h3 className="font-serif text-lg font-medium text-espresso group-hover:text-clay transition-colors">
-                    Alamat Studio
+                    Alamat
                   </h3>
                   <p className="mt-1 text-xs sm:text-sm text-taupe leading-relaxed group-hover:text-clay transition-colors">
                     Solo Baru, Sukoharjo,
@@ -114,7 +114,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({
                 </span>
                 <div>
                   <h3 className="font-serif text-lg font-medium text-espresso group-hover:text-clay transition-colors">
-                    WhatsApp Studio
+                    WhatsApp
                   </h3>
                   <p className="mt-1 text-xs sm:text-sm text-taupe tabular-nums">
                     +628817609021 (Admin - Aditya)

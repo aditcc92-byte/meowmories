@@ -314,10 +314,10 @@ export const ARTICLES: Article[] = [
     readTime: '5 menit baca',
     title: 'Rahasia Bikin Photostrip Estetik dan Unik Cuma Pakai Canva!',
     excerpt:
-      'Ingin punya photostrip ala studio foto namun bingung mulai mendesainnya? Pelajari cara cepat mengedit dan mencetak dengan Canva Gratis di sini.',
+      'Ingin punya photostrip ala photobooth namun bingung mulai mendesainnya? Pelajari cara cepat mengedit dan mencetak dengan Canva Gratis di sini.',
     coverImage: STUDIO_IMAGES.blogCanva,
     body: [
-      'Ingin memiliki photostrip rapi ala studio foto tetapi terkendala waktu atau tidak terbiasa memakai aplikasi desain rumit? Dengan template siap pakai dari MEOWMORIES, seluruh proses edit bisa diselesaikan dalam lima menit hanya menggunakan akun Canva Gratis.',
+      'Ingin memiliki photostrip rapi ala photobooth tetapi terkendala waktu atau tidak terbiasa memakai aplikasi desain rumit? Dengan template siap pakai dari MEOWMORIES, seluruh proses edit bisa diselesaikan dalam lima menit hanya menggunakan akun Canva Gratis.',
       'Langkah pertama, buka tautan template yang kamu terima melalui aplikasi Canva di ponsel atau browser laptop. Klik tombol gunakan template agar salinannya tersimpan permanen di akun pribadimu dan dapat dipakai berulang kali.',
       'Langkah kedua, unggah foto terbaikmu lalu seret langsung ke dalam frame yang tersedia. Agar tone warna keempat foto menyatu dengan bingkai, buka menu Edit Foto lalu samakan sedikit tingkat kecerahan dan kehangatan warna pada setiap foto.',
       'Langkah terakhir, unduh desain dalam format PDF Cetak atau PNG resolusi tinggi. Gunakan lembar ukuran 4R yang sudah berisi dua strip berdampingan lengkap dengan garis bantu potong tipis, lalu cetak pada kertas foto satin atau matte minimal 230 gsm agar hasilnya tajam tanpa bekas sidik jari.',
@@ -350,7 +350,7 @@ export const FAQS: FaqItem[] = [
   {
     question: 'Apa itu Meowmories?',
     answer:
-      'Meowmories adalah studio kreatif penyedia template photostrip digital siap pakai untuk Canva Gratis serta layanan desain bingkai acara khusus (custom design). Seluruh template dirancang presisi dalam ukuran 2×6 inch dan lembar siap cetak 4R agar kenanganmu tampil rapi seperti hasil photobooth studio.',
+      'Meowmories adalah brand kreatif penyedia template photostrip digital siap pakai untuk Canva Gratis serta layanan desain bingkai acara khusus (custom design). Seluruh template dirancang presisi dalam ukuran 2×6 inch dan lembar siap cetak 4R agar kenanganmu tampil rapi seperti hasil photobooth.',
   },
   {
     question: 'Apakah saya harus berlangganan Canva Pro untuk menggunakan template Meowmories?',

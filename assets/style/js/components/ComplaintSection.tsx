@@ -78,13 +78,13 @@ const COMPLAINT_CATEGORIES: CategoryOption[] = [
   },
   {
     id: 'pelayanan',
-    label: 'Pelayanan Studio',
+    label: 'Pelayanan',
     shortDesc: 'Kecepatan respon, komunikasi, atau antrean',
     subjectHeading: 'Kanal Pelayanan',
     subjectOptions: [
       'WhatsApp Admin (+628817609021)',
       'Layanan Desain Custom Acara',
-      'Email Studio (adityadwisaputra110606@gmail.com)',
+      'Email (adityadwisaputra110606@gmail.com)',
       'DM Instagram / TikTok',
     ],
     reasons: [
@@ -120,7 +120,7 @@ const COMPLAINT_CATEGORIES: CategoryOption[] = [
       'Aplikasi Canva Mobile (Android / iOS)',
       'Canva Web Browser (Laptop / PC)',
       'Proses Unduh PDF Cetak / PNG & Potong 4R',
-      'Saran & Masukan Umum Studio',
+      'Saran & Masukan Umum',
     ],
     reasons: [
       'Kesulitan memasukkan foto ke frame di Canva HP/Laptop',
@@ -412,7 +412,7 @@ export const ComplaintSection: React.FC<{
     }
     setCopiedCode(false);
     setFeedback({
-      text: `Tiket komplain ${newTicket.id} berhasil dibuat! Klik "Kirim ke WhatsApp Admin" pada riwayat tiket untuk penanganan cepat dari studio.`,
+      text: `Tiket komplain ${newTicket.id} berhasil dibuat! Klik "Kirim ke WhatsApp Admin" pada riwayat tiket untuk penanganan cepat dari tim kami.`,
       isError: false,
       code: newTicket.id,
     });
@@ -1096,7 +1096,7 @@ export const ComplaintSection: React.FC<{
                 </span>
                 <div>
                   <h3 className="font-serif text-xl text-espresso leading-tight">
-                    Jaminan Penyelesaian Studio
+                    Jaminan Penyelesaian
                   </h3>
                   <p className="text-xs text-taupe">Alur penanganan transparan seperti marketplace</p>
                 </div>
