@@ -242,7 +242,7 @@ export const ARTICLES: Article[] = [
     id: 'custom-photostrip-kado-spesial',
     category: 'Rekomendasi Kado',
     author: 'Admin',
-    date: '15 Oktober 2026',
+    date: '15 Oktober 2027',
     readTime: '4 menit baca',
     title: 'Bingung Cari Kado Spesial? Custom Photostrip Bisa Jadi Jawaban Paling Manis!',
     excerpt:
@@ -259,7 +259,7 @@ export const ARTICLES: Article[] = [
     id: 'lima-ide-pose-photostrip',
     category: 'Photography Tips',
     author: 'Admin',
-    date: '15 Oktober 2026',
+    date: '15 Oktober 2027',
     readTime: '4 menit baca',
     title: 'Anti Mati Gaya! 5 Ide Pose Seru untuk Mengisi Photostrip Kamu',
     excerpt:
@@ -276,7 +276,7 @@ export const ARTICLES: Article[] = [
     id: 'alasan-photostrip-menyimpan-kenangan',
     category: 'Cerita & Kenangan',
     author: 'Admin',
-    date: '15 Oktober 2026',
+    date: '15 Oktober 2027',
     readTime: '3 menit baca',
     title: 'Bukan Sekadar Foto, Ini Alasan Photostrip Jadi Cara Manis Menyimpan Kenangan',
     excerpt:
@@ -293,7 +293,7 @@ export const ARTICLES: Article[] = [
     id: 'rekomendasi-template-sesuai-momen',
     category: 'Katalog & Template',
     author: 'Admin',
-    date: '15 Oktober 2026',
+    date: '15 Oktober 2027',
     readTime: '4 menit baca',
     title: 'Jangan Asal Pilih, Ini Rekomendasi Template Meowmories Sesuai Momen Spesialmu',
     excerpt:
@@ -310,7 +310,7 @@ export const ARTICLES: Article[] = [
     id: 'rahasia-photostrip-estetik-pakai-canva',
     category: 'Tips & Tutorial',
     author: 'Admin',
-    date: '15 Oktober 2026',
+    date: '15 Oktober 2027',
     readTime: '5 menit baca',
     title: 'Rahasia Bikin Photostrip Estetik dan Unik Cuma Pakai Canva!',
     excerpt:

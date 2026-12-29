@@ -412,7 +412,7 @@ export const SiteFooter: React.FC<{
     </div>
 
     <div className="pt-6 flex flex-col sm:flex-row justify-between gap-2 text-[11px] text-white/50">
-      <span>© 2026 MEOWMORIES</span>
+      <span>© 2027 MEOWMORIES</span>
       <span>100% Canva Free · Siap Cetak 2×6 &amp; 4R</span>
     </div>
   </footer>

@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { PRODUCTS, WHATSAPP_NUMBER } from '../data/meowmoriesData';
+import { DatePickerField, formatIndonesianDate } from './DatePickerField';
 
 export type ComplaintCategoryId = 'produk' | 'pelayanan' | 'pembayaran' | 'lainnya';
 
@@ -35,6 +36,7 @@ export interface ComplaintTicket {
   customerName: string;
   contactInfo: string;
   orderRef: string;
+  eventDate?: string;
   category: ComplaintCategoryId;
   categoryLabel: string;
   categories?: ComplaintCategoryId[];
@@ -170,6 +172,8 @@ export const ComplaintSection: React.FC<{
   const [contactInfo, setContactInfo] = useState('');
   const [contactInfoError, setContactInfoError] = useState('');
   const [orderRef, setOrderRef] = useState('');
+  const [eventDate, setEventDate] = useState('');
+  const [eventDateError, setEventDateError] = useState('');
   const [rating, setRating] = useState<number>(3);
   const [description, setDescription] = useState('');
   const [feedback, setFeedback] = useState<{
@@ -247,6 +251,7 @@ export const ComplaintSection: React.FC<{
       `• Nama: ${ticket.customerName}`,
       `• Kontak: ${ticket.contactInfo}`,
       ticket.orderRef ? `• Ref Pesanan / Lynk.id: ${ticket.orderRef}` : '',
+      ticket.eventDate ? `• Tanggal Kejadian / Pembelian: ${ticket.eventDate}` : '',
       `• Kategori (${ticket.categoryDetails?.length || 1}): ${ticket.categoryLabel}`,
       ...(ticket.categoryDetails && ticket.categoryDetails.length > 0
         ? ['• Rincian per Kategori:', ...detailLines]
@@ -316,9 +321,16 @@ export const ComplaintSection: React.FC<{
       setContactInfoError('');
     }
 
+    if (!eventDate) {
+      setEventDateError('Tanggal wajib diisi.');
+      hasFieldError = true;
+    } else {
+      setEventDateError('');
+    }
+
     if (hasFieldError) {
       setFeedback({
-        text: 'Mohon periksa kembali Nama Lengkap (huruf & simbol saja) dan Nomor HP / WhatsApp (angka saja).',
+        text: 'Mohon periksa kembali Nama Lengkap (huruf & simbol saja), Nomor HP / WhatsApp (angka saja), dan Tanggal (wajib diisi).',
         isError: true,
       });
       return;
@@ -367,6 +379,7 @@ export const ComplaintSection: React.FC<{
       customerName: trimmedName,
       contactInfo: trimmedContact,
       orderRef: orderRef.trim(),
+      eventDate: eventDate ? formatIndonesianDate(eventDate) : undefined,
       category: primaryDetail.id,
       categoryLabel: combinedCategoryLabel,
       categories: activeCategoryObjs.map((c) => c.id),
@@ -390,6 +403,8 @@ export const ComplaintSection: React.FC<{
     setCustomerName('');
     setContactInfo('');
     setOrderRef('');
+    setEventDate('');
+    setEventDateError('');
     setDescription('');
     setRating(3);
     if (isProductSelected) {
@@ -765,7 +780,7 @@ export const ComplaintSection: React.FC<{
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
                 <div>
                   <input
                     type="text"
@@ -818,6 +833,24 @@ export const ComplaintSection: React.FC<{
                     aria-label="Nomor Pesanan Lynk.id"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-canvas border border-atelier text-sm text-espresso placeholder:text-taupe/65 focus:outline-none focus:border-clay"
                   />
+                </div>
+                <div>
+                  <DatePickerField
+                    id="complaint-event-date"
+                    value={eventDate}
+                    onChange={(val) => {
+                      setEventDate(val);
+                      if (eventDateError) setEventDateError('');
+                    }}
+                    placeholder="Pilih Tanggal *"
+                    ariaLabel="Pilih Tanggal Kejadian atau Pembelian"
+                    hasError={Boolean(eventDateError)}
+                    required
+                    inputClassName="w-full px-3.5 py-2.5 rounded-xl bg-canvas border text-sm focus:outline-none"
+                  />
+                  {eventDateError && (
+                    <p className="mt-1 text-[11px] font-medium text-red-600">{eventDateError}</p>
+                  )}
                 </div>
               </div>
 
@@ -1005,6 +1038,11 @@ export const ComplaintSection: React.FC<{
                         <p>
                           <strong className="text-espresso">Solusi:</strong> {t.resolution}
                         </p>
+                        {t.eventDate && (
+                          <p>
+                            <strong className="text-espresso">Tanggal:</strong> {t.eventDate}
+                          </p>
+                        )}
                         <p className="text-espresso/90 leading-relaxed pt-0.5">{t.description}</p>
                       </div>
 

@@ -14,6 +14,10 @@ import { SiteFooter } from '../assets/style/js/components/ContactFooterSection';
 import { ProductThumbnail } from '../assets/style/js/components/ShopSection';
 import { ShopTutorialVideoSection } from '../assets/style/js/components/ShopTutorialVideoSection';
 import { validateEmailSyntax, verifyCustomerEmail } from '../assets/style/js/utils/emailValidation';
+import {
+  DatePickerField,
+  formatIndonesianDate,
+} from '../assets/style/js/components/DatePickerField';
 
 interface ShopPageProps {
   activeCategory: ProductCategory;
@@ -74,8 +78,8 @@ export const ShopPage: React.FC<ShopPageProps> = ({
 
   const [firstName, setFirstName] = useState('');
   const [firstNameError, setFirstNameError] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [lastNameError, setLastNameError] = useState('');
+  const [eventDate, setEventDate] = useState('');
+  const [eventDateError, setEventDateError] = useState('');
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState('');
   const [isCheckingEmail, setIsCheckingEmail] = useState(false);
@@ -91,6 +95,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
   const [lastSubmittedInquiry, setLastSubmittedInquiry] = useState<{
     code: string;
     fullName: string;
+    eventDate: string;
     email: string;
     phone: string;
     message: string;
@@ -147,22 +152,12 @@ export const ShopPage: React.FC<ShopPageProps> = ({
 
   const handleFirstNameChange = (value: string) => {
     if (/\d/.test(value)) {
-      setFirstNameError('Nama depan hanya boleh berisi huruf dan simbol, tidak boleh angka.');
+      setFirstNameError('Nama hanya boleh berisi huruf dan simbol, tidak boleh angka.');
       setFirstName(value.replace(/\d/g, ''));
       return;
     }
     setFirstNameError('');
     setFirstName(value);
-  };
-
-  const handleLastNameChange = (value: string) => {
-    if (/\d/.test(value)) {
-      setLastNameError('Nama belakang hanya boleh berisi huruf dan simbol, tidak boleh angka.');
-      setLastName(value.replace(/\d/g, ''));
-      return;
-    }
-    setLastNameError('');
-    setLastName(value);
   };
 
   const handlePhoneChange = (value: string) => {
@@ -179,27 +174,26 @@ export const ShopPage: React.FC<ShopPageProps> = ({
     e.preventDefault();
     if (isCheckingEmail) return;
     const fName = firstName.trim();
-    const lName = lastName.trim();
     const mail = email.trim();
     const wa = phone.trim();
     const msg = message.trim();
 
     let hasFieldError = false;
     if (!fName) {
-      setFirstNameError('Nama depan wajib diisi (hanya huruf dan simbol).');
+      setFirstNameError('Nama wajib diisi (hanya huruf dan simbol).');
       hasFieldError = true;
     } else if (/\d/.test(fName)) {
-      setFirstNameError('Nama depan hanya boleh berisi huruf dan simbol, tidak boleh angka.');
+      setFirstNameError('Nama hanya boleh berisi huruf dan simbol, tidak boleh angka.');
       hasFieldError = true;
     } else {
       setFirstNameError('');
     }
 
-    if (lName && /\d/.test(lName)) {
-      setLastNameError('Nama belakang hanya boleh berisi huruf dan simbol, tidak boleh angka.');
+    if (!eventDate) {
+      setEventDateError('Tanggal acara wajib diisi.');
       hasFieldError = true;
     } else {
-      setLastNameError('');
+      setEventDateError('');
     }
 
     if (wa && !/^\d+$/.test(wa)) {
@@ -211,7 +205,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
 
     if (hasFieldError) {
       setInquiryFeedback({
-        text: 'Mohon periksa kembali kolom nama (huruf & simbol saja) dan Nomor WhatsApp (angka saja).',
+        text: 'Mohon lengkapi dan periksa kembali kolom Nama (huruf & simbol saja), Tanggal Acara (wajib diisi), dan Nomor WhatsApp (angka saja).',
         isError: true,
       });
       return;
@@ -219,7 +213,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
 
     if (!fName || (!mail && !wa) || !msg) {
       setInquiryFeedback({
-        text: 'Mohon lengkapi nama depan, kontak (email atau nomor WhatsApp), dan pesan terlebih dahulu.',
+        text: 'Mohon lengkapi nama, kontak (email atau nomor WhatsApp), dan pesan terlebih dahulu.',
         isError: true,
       });
       return;
@@ -246,31 +240,33 @@ export const ShopPage: React.FC<ShopPageProps> = ({
       setEmailError('');
     }
 
-    const fullName = [fName, lName].filter(Boolean).join(' ');
+    const fullName = fName;
     const contactChannel = wa || verifiedEmail;
+    const formattedDate = eventDate ? formatIndonesianDate(eventDate) : '';
     const messageCode = generateMessageCode();
 
     setLastSubmittedInquiry({
       code: messageCode,
       fullName,
+      eventDate: formattedDate,
       email: verifiedEmail,
       phone: wa,
       message: msg,
     });
     setCopiedCode(false);
     setInquiryFeedback({
-      text: `Terima kasih, ${fullName}! Pesan kamu sudah kami terima dan tim MEOWMORIES akan segera menghubungimu via ${contactChannel}.`,
+      text: `Terima kasih, ${fullName}! Pesan kamu${formattedDate ? ` untuk tanggal ${formattedDate}` : ''} sudah kami terima dan tim MEOWMORIES akan segera menghubungimu via ${contactChannel}.`,
       isError: false,
       code: messageCode,
     });
     setFirstName('');
-    setLastName('');
+    setEventDate('');
+    setEventDateError('');
     setEmail('');
     setEmailError('');
     setPhone('');
     setMessage('');
     setFirstNameError('');
-    setLastNameError('');
     setPhoneError('');
 
     if (onShowToast) {
@@ -290,11 +286,12 @@ export const ShopPage: React.FC<ShopPageProps> = ({
   };
 
   const buildInquiryWhatsAppHref = () => {
-    const typedName = [firstName.trim(), lastName.trim()].filter(Boolean).join(' ');
+    const typedName = firstName.trim();
+    const typedDate = eventDate ? formatIndonesianDate(eventDate) : '';
     const typedMail = email.trim();
     const typedWa = phone.trim();
     const typedMsg = message.trim();
-    const hasDraft = Boolean(typedName || typedMail || typedWa || typedMsg);
+    const hasDraft = Boolean(typedName || typedDate || typedMail || typedWa || typedMsg);
 
     const activeData =
       !hasDraft && lastSubmittedInquiry
@@ -302,6 +299,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
         : {
             code: '',
             fullName: typedName || 'Calon Pelanggan',
+            eventDate: typedDate,
             email: typedMail,
             phone: typedWa,
             message:
@@ -313,6 +311,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
       activeData.code
         ? `Halo MEOWMORIES, saya ${activeData.fullName} (Kode Pesan: ${activeData.code}).`
         : `Halo MEOWMORIES, saya ${activeData.fullName}.`,
+      activeData.eventDate ? `Tanggal Acara: ${activeData.eventDate}` : '',
       activeData.email ? `Email: ${activeData.email}` : '',
       activeData.phone ? `WhatsApp: ${activeData.phone}` : '',
       `Pesan: ${activeData.message}`,
@@ -458,7 +457,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
             <div className="max-w-2xl flex flex-col justify-between gap-7">
               <div className="space-y-5">
                 <span className="inline-block px-3.5 py-1 rounded-full bg-white/90 border border-atelier text-[11px] font-semibold tracking-[0.06em] text-clay">
-                  Koleksi Terbaru 2026
+                  Koleksi Terbaru 2027
                 </span>
 
                 <h1 className="font-serif text-[clamp(42px,5.4vw,72px)] font-normal leading-[1.04] tracking-[-0.02em] text-espresso">
@@ -780,7 +779,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="shop-page-firstname" className="sr-only">
-                  Nama Depan
+                  Nama
                 </label>
                 <input
                   id="shop-page-firstname"
@@ -788,7 +787,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                   required
                   value={firstName}
                   onChange={(e) => handleFirstNameChange(e.target.value)}
-                  placeholder="Nama Depan"
+                  placeholder="Nama"
                   aria-invalid={Boolean(firstNameError)}
                   className={`w-full px-4 py-3 rounded-xl bg-white border text-sm text-espresso placeholder:text-taupe/65 focus:outline-none ${
                     firstNameError
@@ -796,32 +795,32 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                       : 'border-atelier focus:border-clay'
                   }`}
                 />
-                  {firstNameError && (
-                    <p className="mt-1 text-[11px] font-medium text-red-600">{firstNameError}</p>
-                  )}
-                </div>
+                {firstNameError && (
+                  <p className="mt-1 text-[11px] font-medium text-red-600">{firstNameError}</p>
+                )}
+              </div>
 
-                <div>
-                  <label htmlFor="shop-page-lastname" className="sr-only">
-                    Nama Belakang
-                  </label>
-                  <input
-                    id="shop-page-lastname"
-                    type="text"
-                    value={lastName}
-                    onChange={(e) => handleLastNameChange(e.target.value)}
-                    placeholder="Nama Belakang"
-                    aria-invalid={Boolean(lastNameError)}
-                    className={`w-full px-4 py-3 rounded-xl bg-white border text-sm text-espresso placeholder:text-taupe/65 focus:outline-none ${
-                      lastNameError
-                        ? 'border-red-500 focus:border-red-600'
-                        : 'border-atelier focus:border-clay'
-                    }`}
-                  />
-                  {lastNameError && (
-                    <p className="mt-1 text-[11px] font-medium text-red-600">{lastNameError}</p>
-                  )}
-                </div>
+              <div>
+                <label htmlFor="shop-page-date" className="sr-only">
+                  Pilih Tanggal Acara
+                </label>
+                <DatePickerField
+                  id="shop-page-date"
+                  value={eventDate}
+                  onChange={(val) => {
+                    setEventDate(val);
+                    if (eventDateError) setEventDateError('');
+                  }}
+                  placeholder="Pilih Tanggal Acara *"
+                  ariaLabel="Pilih Tanggal Acara"
+                  hasError={Boolean(eventDateError)}
+                  required
+                  inputClassName="w-full px-4 py-3 rounded-xl bg-white border text-sm focus:outline-none"
+                />
+                {eventDateError && (
+                  <p className="mt-1 text-[11px] font-medium text-red-600">{eventDateError}</p>
+                )}
+              </div>
 
                 <div>
                   <label htmlFor="shop-page-email" className="sr-only">

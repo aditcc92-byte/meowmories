@@ -156,9 +156,6 @@ export const HelpSection: React.FC<HelpSectionProps> = ({ onOpenHelpPage }) => {
                   Cerita mereka yang <em className="italic">sudah mencetak.</em>
                 </h2>
               </div>
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-taupe tabular-nums">
-                Rating 4.9 / 5.0 · 2.400+ Pembeli
-              </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
