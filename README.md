@@ -6,37 +6,34 @@ Website katalog dan studio template Canva photostrip **MEOWMORIES** (`meowmories
 
 ```text
 .
+├── assets/                     # Semua aset web
+│   ├── icon/                   # Favicon & apple-touch-icon
+│   ├── logo/                   # Logo MEOWMORIES
+│   ├── menu/                   # Foto, video, & dokumen
+│   │   ├── products/           # 12 foto produk template photostrip
+│   │   ├── images/             # Banner, hero, artikel, & ilustrasi studio
+│   │   ├── videos/             # Video tutorial & photobooth
+│   │   └── docs/               # Manual Book & Script Presentasi (PDF)
+│   └── style/
+│       ├── css/                # Tampilan (Tailwind CSS & styling utama)
+│       └── js/                 # Fungsi web (main.tsx, App.tsx, components/, data/, utils/)
+├── pages/                      # Halaman utama website
+│   ├── ShopPage.tsx
+│   ├── BlogPage.tsx
+│   ├── ArticlePage.tsx
+│   ├── HelpPage.tsx
+│   └── ContactPage.tsx
+├── package/                    # Kumpulan file JSON & konfigurasi proyek
+│   ├── package.json
+│   ├── tsconfig.json
+│   ├── vite.config.ts
+│   ├── metadata.json
+│   └── vercel.json
 ├── index.html                  # Entry point HTML utama
-├── README.md                   # Dokumentasi proyek
-├── package.json                # Konfigurasi dependensi & script Vite/React (wajib di root)
-├── tsconfig.json               # Konfigurasi TypeScript (wajib di root)
-├── metadata.json               # Metadata aplikasi (wajib di root)
-├── vite.config.ts              # Konfigurasi Vite
-├── bun.lock                    # Lockfile dependensi
-├── public/
-│   ├── assets/                 # Aset publik (foto produk, banner, media)
-│   ├── favicon.*               # Ikon tab browser
-│   └── *.pdf                   # Dokumen panduan & presentasi
-└── src/
-    ├── assets/                 # Aset media (gambar & video) yang dikelola Vite
-    │   ├── images/
-    │   └── videos/
-    ├── pages/                  # Halaman utama aplikasi
-    │   ├── ShopPage.tsx
-    │   ├── BlogPage.tsx
-    │   ├── ArticlePage.tsx
-    │   ├── HelpPage.tsx
-    │   └── ContactPage.tsx
-    ├── components/             # Komponen UI & section yang dapat digunakan ulang
-    ├── data/                   # Data produk, artikel, FAQ, dan referensi media
-    ├── utils/                  # Fungsi utilitas interaksi
-    ├── App.tsx                 # Komponen utama & navigasi halaman
-    ├── main.tsx                # Entry point React
-    └── index.css               # Konfigurasi styling Tailwind CSS
+└── README.md                   # Dokumentasi proyek
 ```
 
-> **Catatan tentang folder `packages` & file `.json`:**  
-> Proyek ini tidak memiliki file data `.json` tambahan di dalam folder terpisah. File `package.json`, `tsconfig.json`, dan `metadata.json` tetap berada di root proyek agar proses build (`npm run build`), dev server (`npm run dev`), dan pengecekan TypeScript (`npm run lint`) berjalan normal.
+> **Catatan teknis:** Salinan `package.json`, `tsconfig.json`, `vite.config.ts`, dan `metadata.json` tetap berada di root proyek karena diperlukan oleh npm, Vite, TypeScript, dan Vercel saat menjalankan build (`npm run build`) serta dev server (`npm run dev`).
 
 ## Menjalankan Proyek
 
