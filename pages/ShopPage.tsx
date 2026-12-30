@@ -824,7 +824,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
 
                 <div>
                   <label htmlFor="shop-page-email" className="sr-only">
-                    Alamat Email
+                    Alamat Email (...@gmail.com)
                   </label>
                   <input
                     id="shop-page-email"
@@ -836,7 +836,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                       if (emailError) setEmailError('');
                     }}
                     onBlur={(e) => runLiveEmailCheck(e.target.value, true)}
-                    placeholder="Alamat Email"
+                    placeholder="Alamat Email (...@gmail.com)"
                     aria-invalid={Boolean(emailError)}
                     className={`w-full px-4 py-3 rounded-xl bg-white border text-sm text-espresso placeholder:text-taupe/65 focus:outline-none ${
                       emailError
@@ -918,13 +918,14 @@ export const ShopPage: React.FC<ShopPageProps> = ({
               )}
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                <button
+                {/* Tombol Kirim Pesan disembunyikan; kode kirim pesan & handleInquirySubmit tetap dipertahankan */}
+                {/* <button
                   type="submit"
                   disabled={isCheckingEmail}
                   className="px-7 py-3.5 rounded-full bg-espresso hover:bg-clay active:bg-moss disabled:opacity-65 disabled:cursor-wait text-white text-xs font-semibold tracking-[0.04em] transition-all duration-150 active:scale-[0.97] whitespace-nowrap cursor-pointer"
                 >
                   {isCheckingEmail ? 'Memeriksa Email...' : 'Kirim Pesan →'}
-                </button>
+                </button> */}
                 <a
                   href={buildInquiryWhatsAppHref()}
                   target="_blank"
